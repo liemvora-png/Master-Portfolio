@@ -17,7 +17,7 @@ function decodeJsonSegment(value) {
   return JSON.parse(new TextDecoder().decode(decodeBase64UrlBytes(value)));
 }
 
-function normalizeIssuer(value) {
+export function normalizeIssuer(value) {
   return value.replace(/^https?:\/\//, "https://").replace(/\/$/, "");
 }
 
@@ -26,7 +26,7 @@ function isConfigured(value) {
   return trimmed !== "" && !trimmed.startsWith("REPLACE_");
 }
 
-function adminUserIds(env) {
+export function adminUserIds(env) {
   const raw = `${env.CLERK_ADMIN_USER_ID || ""},${env.CLERK_ADMIN_USER_IDS || ""}`;
   return [...new Set(
     raw.split(/[\s,]+/)
@@ -53,7 +53,7 @@ export function authorizationBody(authorization) {
   return body;
 }
 
-async function getSigningKeys(url) {
+export async function getSigningKeys(url) {
   if (cachedKeys && cachedJwksUrl === url && Date.now() - cachedKeysAt < 300000) {
     return cachedKeys;
   }
@@ -69,6 +69,39 @@ async function getSigningKeys(url) {
   return cachedKeys;
 }
 
+export function decodeJwtSegments(token) {
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new Error("Clerk token is malformed.");
+  return {
+    header: decodeJsonSegment(parts[0]),
+    claims: decodeJsonSegment(parts[1]),
+    signature: parts[2],
+    signingInput: `${parts[0]}.${parts[1]}`
+  };
+}
+
+// "verified", "unknown_key", or "bad_signature" depending on how the RS256
+// check against Clerk's published keys failed (if at all).
+export async function verifySignature(header, signature, signingInput, keys) {
+  const jwk = keys.find((key) => key.kid === header.kid);
+  if (!jwk) return "unknown_key";
+
+  const key = await crypto.subtle.importKey(
+    "jwk",
+    jwk,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+  const valid = await crypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5",
+    key,
+    decodeBase64UrlBytes(signature),
+    new TextEncoder().encode(signingInput)
+  );
+  return valid ? "verified" : "bad_signature";
+}
+
 export async function authorizeAdmin(request, env) {
   if (!isConfigured(env.CLERK_ISSUER) || !isConfigured(env.CLERK_JWKS_URL) || adminUserIds(env).length === 0) {
     return problem(503, "not_configured", CONFIGURATION_MESSAGE);
@@ -79,14 +112,12 @@ export async function authorizeAdmin(request, env) {
   if (!token) return problem(401, "missing_token", "Clerk authentication is required.");
   if (token.length > 16384) return problem(401, "malformed_token", "Clerk token is too large.");
 
-  const parts = token.split(".");
-  if (parts.length !== 3) return problem(401, "malformed_token", "Invalid Clerk token.");
-
   let header;
   let claims;
+  let signature;
+  let signingInput;
   try {
-    header = decodeJsonSegment(parts[0]);
-    claims = decodeJsonSegment(parts[1]);
+    ({ header, claims, signature, signingInput } = decodeJwtSegments(token));
   } catch {
     return problem(401, "malformed_token", "Invalid Clerk token.");
   }
@@ -100,23 +131,10 @@ export async function authorizeAdmin(request, env) {
   // Verify the signature before reading any claim back to the caller, so the
   // diagnostics can only ever describe a token Clerk actually signed.
   try {
-    const jwk = (await getSigningKeys(env.CLERK_JWKS_URL)).find((key) => key.kid === header.kid);
-    if (!jwk) return problem(401, "unknown_key", "Unknown Clerk signing key.");
-
-    const key = await crypto.subtle.importKey(
-      "jwk",
-      jwk,
-      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-      false,
-      ["verify"]
-    );
-    const validSignature = await crypto.subtle.verify(
-      "RSASSA-PKCS1-v1_5",
-      key,
-      decodeBase64UrlBytes(parts[2]),
-      new TextEncoder().encode(`${parts[0]}.${parts[1]}`)
-    );
-    if (!validSignature) return problem(401, "bad_signature", "Invalid Clerk token signature.");
+    const keys = await getSigningKeys(env.CLERK_JWKS_URL);
+    const result = await verifySignature(header, signature, signingInput, keys);
+    if (result === "unknown_key") return problem(401, "unknown_key", "Unknown Clerk signing key.");
+    if (result === "bad_signature") return problem(401, "bad_signature", "Invalid Clerk token signature.");
   } catch (error) {
     console.error("Clerk verification failed:", error);
     return problem(401, "verification_failed", "Unable to verify Clerk authentication.");

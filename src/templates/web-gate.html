@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f1e9">
+    <script>
+      (function () {
+        var theme = null;
+        try { theme = localStorage.getItem("theme"); } catch (e) {}
+        if (theme === "dark" || theme === "light") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+      })();
+    </script>
+    <meta name="description" content="Reserved for approved waitlist members. Sign in or join the waitlist for access.">
+    <title>Liem Vora: Members</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+    <script
+      defer
+      crossorigin="anonymous"
+      data-clerk-publishable-key="__CLERK_PUBLISHABLE_KEY_ATTR__"
+      src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@6/dist/clerk.browser.js"
+      type="text/javascript"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/@clerk/ui@1/dist/ui.browser.js"
+      type="text/javascript"
+    ></script>
+    <script src="/assets/site.js" defer></script>
+    <script src="/assets/web-gate.js" defer></script>
+  </head>
+  <body data-page="web">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="wordmark" href="/" aria-label="Liem Vora home"><span class="wordmark-symbol" aria-hidden="true">δ</span><span class="wordmark-name">Liem Vora</span></a>
+      <nav class="site-nav" id="site-navigation" aria-label="Main navigation">
+        <a href="/">Home</a>
+        <a href="/projects">Projects</a>
+        <a href="/accomplishments.html">Accomplishments</a>
+        <a href="/arrangements.html">Arrangements</a>
+        <a href="/services">Services</a>
+        <a href="/gallery">Gallery</a>
+        <a href="/news">News</a>
+      </nav>
+      <div class="header-actions">
+        <button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="site-navigation" aria-expanded="false"><span class="menu-toggle-lines" aria-hidden="true"><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span></span></button>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span></button>
+        <a class="admin-entry-button" href="/admin">Admin <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+    <main id="main">
+      <section class="intro" aria-labelledby="page-title">
+        <h1 id="page-title">Members</h1>
+        <p class="intro-copy">This corner of the site is reserved for approved waitlist members. Sign in with the account you joined the waitlist with, or add your email to the list below.</p>
+        <p id="web-access-status" class="editor-status" role="status" aria-live="polite">__WEB_ACCESS_MESSAGE__</p>
+      </section>
+
+      <section class="booking-section" aria-labelledby="signin-title">
+        <div class="section-heading"><h2 id="signin-title">Sign in</h2></div>
+        <p class="service-booking-note">Sign-in runs through Clerk. Once your waitlist entry is approved, you get an email and this page opens for that account.</p>
+        <button id="web-sign-in" class="booking-submit editor-button" type="button" hidden>Sign in with Clerk</button>
+      </section>
+
+      <section class="booking-section" aria-labelledby="waitlist-title">
+        <div class="section-heading"><h2 id="waitlist-title">Join the waitlist</h2></div>
+        <p class="service-booking-note">One email per address. Approved members get an email with sign-in instructions.</p>
+        <form id="waitlist-form" class="booking-form">
+          <label class="content-field"><span>Email</span><input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+          <button class="editor-button booking-submit" type="submit">Join the waitlist</button>
+          <p id="waitlist-status" class="editor-status booking-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+    </main>
+    <footer class="site-footer"><span>δ</span><span>MADE WITH CARE <span class="footer-dot" aria-hidden="true">·</span> 2026</span></footer>
+  </body>
+</html>

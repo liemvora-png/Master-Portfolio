@@ -5,6 +5,8 @@ import arrangements from "./templates/arrangements.html";
 import gallery from "./templates/gallery.html";
 import projects from "./templates/projects.html";
 import services from "./templates/services.html";
+import web from "./templates/web.html";
+import webGate from "./templates/web-gate.html";
 import { createWorker } from "./worker-handler.js";
 
-export default createWorker({ home, projects, accomplishments, arrangements, services, gallery, admin });
+export default createWorker({ home, projects, accomplishments, arrangements, services, gallery, admin, web, webGate });
