@@ -4,7 +4,7 @@
   const signInButton = document.querySelector("#web-sign-in");
   const form = document.querySelector("#waitlist-form");
   const waitlistStatus = document.querySelector("#waitlist-status");
-  const clerkScript = document.querySelector('script[src*="@clerk/clerk-js@"]');
+  const clerkScript = document.querySelector("#clerk-js-script");
   const DEFAULT_CLERK_PUBLISHABLE_KEY = "pk_live_Y2xlcmsubGllbXZvcmEuY2Mk";
 
   function waitForClerk() {
