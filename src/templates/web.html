@@ -42,9 +42,21 @@
       <section class="intro" aria-labelledby="page-title">
         <h1 id="page-title">Members</h1>
         <!-- TODO(owner): replace the placeholder line once the members programme copy exists; keep it honest until then. -->
-        <p class="intro-copy">You're in. Placeholder notice: this room is live, and its programme copy arrives with the next issue.</p>
+        <p class="intro-copy">You're in. The room is live — web access is below, and the programme copy arrives with the next issue.</p>
+      </section>
+
+      <section class="booking-section" aria-labelledby="browse-title">
+        <div class="section-heading"><h2 id="browse-title">Web access</h2></div>
+        <p class="service-booking-note">Type an address and the page opens in the frame below; links keep you in the frame. The owner picks which sites are readable here, so anything off that list answers with a notice. Log-ins and checkouts don't run through the frame — it's for reading.</p>
+        <form id="browse-form" class="booking-form">
+          <label class="content-field booking-note-field"><span>Address</span><input name="url" type="url" inputmode="url" autocomplete="off" placeholder="https://en.wikipedia.org/wiki/…" required></label>
+          <button class="editor-button booking-submit" type="submit">Open</button>
+          <p id="browse-status" class="editor-status booking-status" role="status" aria-live="polite"></p>
+        </form>
+        <iframe id="web-frame" class="web-frame" title="Web access frame" hidden></iframe>
       </section>
     </main>
     <footer class="site-footer"><span>δ</span><span>MADE WITH CARE <span class="footer-dot" aria-hidden="true">·</span> 2026</span></footer>
+    <script src="/assets/web-browse.js" defer></script>
   </body>
 </html>

@@ -2,3 +2,4 @@
 .dev.vars
 .wrangler/tmp/
 .wrangler/state/
+.impeccable/hook.cache.json

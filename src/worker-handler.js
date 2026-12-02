@@ -11,6 +11,7 @@ import { onRequest as galleryApi } from "../functions/api/gallery.js";
 import { onRequest as newsApi } from "../functions/api/news.js";
 import { onRequest as publicContent } from "../functions/api/content.js";
 import { onRequestPost as waitlistJoin } from "../functions/api/waitlist.js";
+import { serveProxyPage } from "../functions/_shared/web-proxy.js";
 import { readSiteContent } from "../functions/_shared/site-storage.js";
 import { onRequest as servicesApi } from "../functions/api/services.js";
 
@@ -117,6 +118,19 @@ function gatedPageResponse(template, request) {
   });
 }
 
+function webGateResponse(templates, env, access, request) {
+  const publishableKey = env.CLERK_PUBLISHABLE_KEY || DEFAULT_CLERK_PUBLISHABLE_KEY;
+  const message = access.reason === "missing_token"
+    ? "Sign in below with the Clerk account you used to join the waitlist."
+    : access.message;
+  return gatedPageResponse(
+    templates.webGate
+      .replace("__CLERK_PUBLISHABLE_KEY_ATTR__", escapeHtml(publishableKey))
+      .replace("__WEB_ACCESS_MESSAGE__", escapeHtml(message)),
+    request
+  );
+}
+
 export function createWorker(templates) {
   return {
     async fetch(request, env, context) {
@@ -171,23 +185,24 @@ export function createWorker(templates) {
         return notFoundResponse();
       }
 
+      // The proxy is inside the same gate as the member page: an unapproved
+      // visitor looking at the frame sees the sign-in gate, not the target.
+      if (pathname === "/web/proxy") {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          return jsonResponse({ error: "Method not allowed." }, 405);
+        }
+        const access = await authorizeWaitlisted(request, env);
+        if (!access.ok) return webGateResponse(templates, env, access, request);
+        return serveProxyPage(request, env);
+      }
+
       if (pathname === "/web" || pathname === "/web.html") {
         if (request.method !== "GET" && request.method !== "HEAD") {
           return jsonResponse({ error: "Method not allowed." }, 405);
         }
         const access = await authorizeWaitlisted(request, env);
         if (access.ok) return gatedPageResponse(templates.web, request);
-
-        const publishableKey = env.CLERK_PUBLISHABLE_KEY || DEFAULT_CLERK_PUBLISHABLE_KEY;
-        const message = access.reason === "missing_token"
-          ? "Sign in below with the Clerk account you used to join the waitlist."
-          : access.message;
-        return gatedPageResponse(
-          templates.webGate
-            .replace("__CLERK_PUBLISHABLE_KEY_ATTR__", escapeHtml(publishableKey))
-            .replace("__WEB_ACCESS_MESSAGE__", escapeHtml(message)),
-          request
-        );
+        return webGateResponse(templates, env, access, request);
       }
 
       const page = PAGE_ROUTES.get(pathname);

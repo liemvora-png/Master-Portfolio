@@ -888,6 +888,20 @@ h1 span {
   color: var(--paper);
 }
 
+/* Web access frame: framed pages scroll on their own; the chrome stays put. */
+.web-frame {
+  width: 100%;
+  min-height: 70vh;
+  margin-top: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+}
+
+.web-frame[hidden] {
+  display: none;
+}
+
 .gallery-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
