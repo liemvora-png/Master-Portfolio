@@ -211,48 +211,79 @@ body[data-page="home"] .works-fold:focus-visible {
 }
 
 body[data-page="home"] .works-list {
-  margin: 0.4rem 0 0;
+  margin: 1.4rem 0 0;
   padding: 0;
   list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  perspective: 900px;
+}
+
+@media (max-width: 680px) {
+  body[data-page="home"] .works-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 body[data-page="home"] .programme-entry {
-  display: grid;
-  grid-template-columns: 3.4rem minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 1.2rem;
-  padding-block: 1.2rem;
-  border-bottom: 1px solid var(--line);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--olive);
+  outline: 1px solid var(--line);
+  outline-offset: 4px;
+  background: transparent;
+  transition:
+    transform 220ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    border-color 180ms ease-out,
+    outline-color 180ms ease-out,
+    outline-offset 220ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+body[data-page="home"] .programme-entry:hover {
+  z-index: 1;
+  transform: translate3d(0, -4px, 14px);
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.35);
+  border-color: var(--olive);
+  outline-color: var(--olive);
+  outline-offset: 6px;
+}
+
+body[data-page="home"] .entry-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
 }
 
 body[data-page="home"] .entry-folio {
   color: var(--olive);
   font-family: var(--serif);
-  font-size: 0.95rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.16em;
 }
 
 body[data-page="home"] .entry-name {
   display: inline-block;
   color: var(--ink);
   font-family: var(--serif);
-  font-size: var(--t-entry);
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-decoration-color: var(--line);
-  text-underline-offset: 0.3rem;
-  transition: color 160ms ease-out, text-decoration-color 160ms ease-out;
+  text-decoration: none;
+  transition: color 160ms ease-out;
 }
 
 body[data-page="home"] .entry-name:hover {
   color: var(--olive);
-  text-decoration-color: currentColor;
-  text-decoration-thickness: 2px;
 }
 
 body[data-page="home"] .entry-gloss {
@@ -272,13 +303,34 @@ body[data-page="home"] .entry-gloss span {
 }
 
 body[data-page="home"] .works-list[data-fold="glance"] .entry-gloss {
-  grid-template-rows: 0fr;
-  /* hidden by the fold means hidden from assistive tech, not just painted away */
-  visibility: hidden;
+  grid-template-rows: 1fr;
+  visibility: visible;
 }
 
 body[data-page="home"] .works-list[data-fold="glance"] .entry-gloss span {
-  opacity: 0;
+  opacity: 1;
+}
+
+body[data-page="home"] .entry-arrow {
+  align-self: flex-end;
+  transition: transform 200ms cubic-bezier(0.22, 0.61, 0.36, 1), color 180ms ease-out;
+}
+
+body[data-page="home"] .programme-entry:hover .entry-arrow {
+  transform: translate(3px, -3px);
+  color: var(--olive);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="home"] .programme-entry,
+  body[data-page="home"] .entry-arrow {
+    transition: border-color 180ms ease-out, outline-color 180ms ease-out, color 180ms ease-out;
+  }
+
+  body[data-page="home"] .programme-entry:hover,
+  body[data-page="home"] .programme-entry:hover .entry-arrow {
+    transform: none;
+  }
 }
 
 /* Programme proof line: one real artifact per entry, set in the world's faces. */
