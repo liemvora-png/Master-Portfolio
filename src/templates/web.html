@@ -42,18 +42,22 @@
       <section class="intro" aria-labelledby="page-title">
         <h1 id="page-title">Members</h1>
         <!-- TODO(owner): replace the placeholder line once the members programme copy exists; keep it honest until then. -->
-        <p class="intro-copy">You're in. Placeholder notice: this room is live, and its programme copy arrives with the next issue. Until then, everything else stays one click away.</p>
+        <p class="intro-copy">You're in. The room is live — web access is below, and the programme copy arrives with the next issue.</p>
       </section>
 
-      <section class="booking-section" aria-labelledby="back-title">
-        <div class="section-heading"><h2 id="back-title">The rest of the programme</h2></div>
-        <div class="editor-actions">
-          <a class="editor-button editor-button-secondary" href="/">Back to home</a>
-          <a class="editor-button editor-button-secondary" href="/projects">Projects</a>
-          <a class="editor-button editor-button-secondary" href="/news">News</a>
-        </div>
+      <section class="booking-section" aria-labelledby="browse-title">
+        <div class="section-heading"><h2 id="browse-title">Web access</h2></div>
+        <p class="service-booking-note">Type an address and the page opens in the frame below; links keep you in the frame. Sites the owner blocks answer with a notice instead. Log-ins and checkouts don't run through the frame — it's for reading.</p>
+        <form id="browse-form" class="booking-form">
+          <label class="content-field booking-note-field"><span>Address</span><input id="browse-url" name="url" type="text" inputmode="url" list="browse-history" placeholder="wikipedia.org/wiki/Pong" required></label>
+          <datalist id="browse-history"></datalist>
+          <button class="editor-button booking-submit" type="submit">Open</button>
+          <p id="browse-status" class="editor-status booking-status" role="status" aria-live="polite"></p>
+        </form>
+        <iframe id="web-frame" class="web-frame" title="Web access frame" hidden></iframe>
       </section>
     </main>
     <footer class="site-footer"><span>δ</span><span>MADE WITH CARE <span class="footer-dot" aria-hidden="true">·</span> 2026</span></footer>
+    <script src="/assets/web-browse.js" defer></script>
   </body>
 </html>

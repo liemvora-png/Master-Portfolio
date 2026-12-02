@@ -141,3 +141,16 @@ test("admin page passes the Clerk key to the browser SDK", () => {
   assert.match(admin, /src="https:\/\/cdn\.jsdelivr\.net\/npm\/@clerk\/clerk-js@6\/dist\/clerk\.browser\.js"/);
   assert.match(admin, /src="https:\/\/cdn\.jsdelivr\.net\/npm\/@clerk\/ui@1\/dist\/ui\.browser\.js"/);
 });
+
+test("members address box completes from browsing history", () => {
+  const web = readFileSync(new URL("../src/templates/web.html", import.meta.url), "utf8");
+  const browse = readFileSync(new URL("../public/assets/web-browse.js", import.meta.url), "utf8");
+  // Datalist wiring: free-text input (type="url" would reject scheme-less
+  // typing) bound to a history-fed datalist.
+  assert.match(web, /id="browse-url"[^>]*list="browse-history"/);
+  assert.match(web, /<datalist id="browse-history">/);
+  assert.match(browse, /"web-access-history"/);
+  assert.match(browse, /localStorage\.setItem\(HISTORY_KEY/);
+  // Missing scheme is filled in client-side too, matching the server rule.
+  assert.ok(browse.includes("return `https://${value}`;"));
+});

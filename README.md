@@ -78,6 +78,14 @@ Setup:
 
 Flow: a visitor joins through the form on `/web` (`POST /api/waitlist`, public), Clerk stores the email and dedupes on rejoin, the owner approves entries in the Clerk dashboard, the member signs in with the same email, and `/web` opens for that session. Approving takes effect within a minute: per-isolate decision caches expire after 60 seconds for passes and 15 seconds for denials. Clerk API failures fail closed with a retry message.
 
+### Web access (page viewer)
+
+The member page carries an address box that opens pages inside the members area (`GET /web/proxy?url=https://…`). The box accepts plain addresses — `wikipedia.org/wiki/Pong` gets the `https://` scheme filled in — and suggests previously opened pages from that browser's history as the member types. The Worker gates the proxy with the same waitlist check as `/web`, fetches the target with cookies and auth headers stripped at both ends, drops headers that block framing (`X-Frame-Options`, CSP) and upstream `Set-Cookie`s, injects a `<base>` so images and styles load from the source site, and a click-handler so links keep navigating through the proxy inside the frame. Responses are `no-store` and `noindex`.
+
+Any https site can be read unless the owner blocks it: `WEB_PROXY_BLOCKLIST` in `wrangler.jsonc` (comma-separated; an entry blocks itself and its subdomains; empty or unset blocks nothing extra). Each redirect hop is re-checked against the same rules. Some refusals are hard-coded regardless of the list: https only, no ports, no credentials in the URL, no IP addresses, and no `localhost`/`.local`/`.internal` hosts.
+
+Known limits, by design: it is a reading proxy. Sites that require login, run heavy client-side JavaScript, or rely on `fetch`/XHR to their own API will render partially or not at all; upstream `meta` refresh pages are neutralized. The proxy fetches as the Worker, not as the visitor, so source-side geolocation and rate limits see Cloudflare (Wikimedia in particular bot-blocks Cloudflare egress from time to time).
+
 ## Editing content
 
 Open `/admin` and sign in with the configured Clerk admin user. The labeled editor manages site branding, navigation, page copy, projects, accomplishments, arrangements, services, lesson availability, gallery photos, and booking requests. Arrangement entries can include an optional date. Lesson availability is entered as weekly windows or date-specific overrides; each appointment reserves one 60-minute slot. Requests remain pending until manually confirmed. Optional service prices are shown only when set. Gallery uploads accept JPEG, PNG, WebP, AVIF, and GIF up to 90 MB each; photos up to 20 MB upload at full quality, photos over 20 MB are resized to 2560 px WebP in the browser before upload, and alt text is required.
