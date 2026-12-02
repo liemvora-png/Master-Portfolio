@@ -162,7 +162,9 @@ test("allowlisted pages come back framable: blockers gone, base injected, refres
   assert.equal(response.headers.get("Cache-Control"), "no-store");
   assert.match(response.headers.get("X-Robots-Tag"), /noindex/);
   assert.match(body, /<base href="https:\/\/en\.wikipedia\.org\/wiki\/Test">/);
-  assert.match(body, /\/web\/proxy\?url=/);
+  // The snippet must build its proxy URL from location.origin: the injected
+  // base tag would otherwise hijack a relative "/web/proxy" path upstream.
+  assert.match(body, /location\.origin\+"\/web\/proxy\?url="/);
   // The meta refresh would otherwise fire the frame straight to evil.example.com.
   assert.doesNotMatch(body, /http-equiv="refresh"/i);
   assert.doesNotMatch(body, /evil\.test/);

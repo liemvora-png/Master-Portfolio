@@ -104,9 +104,11 @@ async function fetchUpstream(request, startUrl, allowlist) {
 }
 
 // Routes link clicks back through the proxy (so framed pages keep framing)
-// and prevents popup navigation. Subresources resolve via the injected base.
+// and prevents popup navigation. Subresources resolve via the injected base,
+// so the proxy path must be built from location.origin — the document's own
+// origin, unaffected by that base tag.
 const FRAME_SCRIPT =
-  '<script>(function(){var p="/web/proxy?url=";' +
+  '<script>(function(){var p=location.origin+"/web/proxy?url=";' +
   'document.addEventListener("click",function(e){' +
   'var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;' +
   "if(!a)return;var href=a.href;" +
