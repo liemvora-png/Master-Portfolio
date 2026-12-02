@@ -4,7 +4,7 @@
   const signInButton = document.querySelector("#admin-sign-in");
   const workspace = document.querySelector("#admin-workspace");
   const DEFAULT_CLERK_PUBLISHABLE_KEY = "pk_live_Y2xlcmsubGllbXZvcmEuY2Mk";
-  const clerkScript = document.querySelector('script[src*="@clerk/clerk-js@"]');
+  const clerkScript = document.querySelector("#clerk-js-script");
 
   function waitForClerk() {
     return new Promise((resolve, reject) => {

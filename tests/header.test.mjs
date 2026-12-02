@@ -138,8 +138,15 @@ test("admin page passes the Clerk key to the browser SDK", () => {
   const admin = readFileSync(new URL("../src/templates/admin.html", import.meta.url), "utf8");
   assert.match(admin, /defer[\s\S]*crossorigin="anonymous"/);
   assert.match(admin, /data-clerk-publishable-key="__CLERK_PUBLISHABLE_KEY_ATTR__"/);
-  assert.match(admin, /src="https:\/\/cdn\.jsdelivr\.net\/npm\/@clerk\/clerk-js@6\/dist\/clerk\.browser\.js"/);
-  assert.match(admin, /src="https:\/\/cdn\.jsdelivr\.net\/npm\/@clerk\/ui@1\/dist\/ui\.browser\.js"/);
+  assert.match(admin, /src="\/assets\/vendor\/clerk-6\.48\.1\.js"/);
+  assert.match(admin, /src="\/assets\/vendor\/clerk-ui-1\.46\.0\.js"/);
+  // The gate must load Clerk from this origin, not a CDN: visitor content
+  // blockers kill cdn.jsdelivr.net and the hidden-until-loaded sign-in button
+  // never appears. Self-hosted scripts dodge that.
+  const webGate = readFileSync(new URL("../src/templates/web-gate.html", import.meta.url), "utf8");
+  assert.doesNotMatch(admin, /cdn\.jsdelivr\.net/);
+  assert.doesNotMatch(webGate, /cdn\.jsdelivr\.net/);
+  assert.match(webGate, /id="clerk-js-script"[\s\S]*data-clerk-publishable-key="__CLERK_PUBLISHABLE_KEY_ATTR__"/);
 });
 
 test("members address box completes from browsing history", () => {
