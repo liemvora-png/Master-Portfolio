@@ -31,15 +31,16 @@ export async function onRequestPost({ request, env }) {
         Authorization: `Bearer ${env.CLERK_SECRET_KEY}`,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ email_address: email, notify: true })
+      body: JSON.stringify({ email_address: email, notify: false })
     });
 
     if (response.status === 422) {
       // Clerk rejects with 422 when the address already belongs to a user or
-      // the instance refuses new waitlist entries.
-      const body = await response.json().catch(() => null);
-      const message = body?.errors?.[0]?.long_message || "That email cannot join the waitlist right now.";
-      return jsonResponse({ error: message }, 422);
+      // the instance refuses new waitlist entries. Answer with the same shape
+      // as a fresh join so the endpoint cannot be used to test whether an
+      // address is already a Clerk user.
+      await response.json().catch(() => null);
+      return jsonResponse({ ok: true });
     }
     if (!response.ok) {
       console.error(`Clerk waitlist create failed with ${response.status}.`);

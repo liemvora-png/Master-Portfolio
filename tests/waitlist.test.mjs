@@ -48,6 +48,7 @@ let failingUserIds = new Set();
 let failingEmails = new Set();
 let apiCalls = [];
 let joinResponse = null;
+let joinBodies = [];
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
@@ -74,7 +75,10 @@ globalThis.fetch = async (url, options) => {
     return json({ data, total_count: data.length });
   }
 
-  if (url === JOIN_URL && options?.method === "POST") return joinResponse;
+  if (url === JOIN_URL && options?.method === "POST") {
+    joinBodies.push(JSON.parse(options.body));
+    return joinResponse;
+  }
 
   throw new Error(`Unexpected ${options?.method || "GET"} of ${url}`);
 };
@@ -102,6 +106,7 @@ function resetApi() {
   failingEmails = new Set();
   apiCalls = [];
   joinResponse = null;
+  joinBodies = [];
   clearWaitlistCache();
 }
 
@@ -217,9 +222,12 @@ test("join endpoint creates a waitlist entry through Clerk", async () => {
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, status: "pending" });
   assert.deepEqual(apiCalls, [JOIN_URL]);
+  // The endpoint must never ask Clerk to email the address on join: the
+  // public endpoint would otherwise mail any address a caller names.
+  assert.deepEqual(joinBodies, [{ email_address: "new@example.com", notify: false }]);
 });
 
-test("join endpoint surfaces Clerk rejections and outages", async () => {
+test("join endpoint gives one answer for rejoin and rejection, never an oracle", async () => {
   resetApi();
   joinResponse = json({ errors: [{ long_message: "The email address is already in use." }] }, 422);
   const rejected = await waitlistJoin({ request: new Request("https://example.com/api/waitlist", {
@@ -227,8 +235,8 @@ test("join endpoint surfaces Clerk rejections and outages", async () => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: "taken@example.com" })
   }), env: BASE_ENV });
-  assert.equal(rejected.status, 422);
-  assert.equal((await rejected.json()).error, "The email address is already in use.");
+  assert.equal(rejected.status, 200);
+  assert.deepEqual(await rejected.json(), { ok: true });
 
   resetApi();
   joinResponse = json({ error: "boom" }, 500);
