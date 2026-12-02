@@ -27,7 +27,9 @@ const PAGE_ROUTES = new Map([
   ["/services", "services"],
   ["/services.html", "services"],
   ["/gallery", "gallery"],
-  ["/gallery.html", "gallery"]
+  ["/gallery.html", "gallery"],
+  ["/browse", "browse"],
+  ["/browse.html", "browse"]
 ]);
 
 const DEFAULT_CLERK_PUBLISHABLE_KEY = "pk_live_Y2xlcmsubGllbXZvcmEuY2Mk";
@@ -183,6 +185,14 @@ export function createWorker(templates) {
           return jsonResponse(authorizationBody(authorization), authorization.status);
         }
         return notFoundResponse();
+      }
+
+      // The public page's proxy: same safety floor, no waitlist gate.
+      if (pathname === "/browse/proxy") {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          return jsonResponse({ error: "Method not allowed." }, 405);
+        }
+        return serveProxyPage(request, env);
       }
 
       // The proxy is inside the same gate as the member page: an unapproved

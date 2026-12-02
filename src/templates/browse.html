@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f1e9">
+    <script>
+      (function () {
+        var theme = null;
+        try { theme = localStorage.getItem("theme"); } catch (e) {}
+        if (theme === "dark" || theme === "light") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+      })();
+    </script>
+    <meta name="description" content="Read any web page inside Liem Vora's site. Type an address, the page opens in the frame.">
+    <title>Liem Vora: Web access</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/assets/site.js" defer></script>
+  </head>
+  <body data-page="browse" data-proxy-base="/browse/proxy">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="wordmark" href="/" aria-label="Liem Vora home"><span class="wordmark-symbol" aria-hidden="true">δ</span><span class="wordmark-name">Liem Vora</span></a>
+      <nav class="site-nav" id="site-navigation" aria-label="Main navigation">
+        <a href="/">Home</a>
+        <a href="/projects">Projects</a>
+        <a href="/accomplishments.html">Accomplishments</a>
+        <a href="/arrangements.html">Arrangements</a>
+        <a href="/services">Services</a>
+        <a href="/gallery">Gallery</a>
+        <a href="/news">News</a>
+        <a href="/browse" aria-current="page">Web access</a>
+      </nav>
+      <div class="header-actions">
+        <button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="site-navigation" aria-expanded="false"><span class="menu-toggle-lines" aria-hidden="true"><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span></span></button>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark theme"><span class="menu-toggle-icon" aria-hidden="true">☾</span></button>
+        <a class="admin-entry-button" href="/admin">Admin <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+    <main id="main">
+      <section class="intro" aria-labelledby="page-title">
+        <h1 id="page-title">Web access</h1>
+        <p class="intro-copy">Type an address and the page opens right here in the frame. Links keep you in the frame, and pages you open get suggested as you type.</p>
+      </section>
+
+      <section class="booking-section" aria-labelledby="browse-title">
+        <div class="section-heading"><h2 id="browse-title">Open a page</h2></div>
+        <p class="service-booking-note">It reads pages, it does not log in: sites that need a session or run heavy scripts render partially. Some sites are blocked by the owner, and local or internal addresses are never proxied.</p>
+        <form id="browse-form" class="booking-form">
+          <label class="content-field booking-note-field"><span>Address</span><input id="browse-url" name="url" type="text" inputmode="url" list="browse-history" placeholder="wikipedia.org/wiki/Pong" required></label>
+          <datalist id="browse-history"></datalist>
+          <button class="editor-button booking-submit" type="submit">Open</button>
+          <p id="browse-status" class="editor-status booking-status" role="status" aria-live="polite"></p>
+        </form>
+        <iframe id="web-frame" class="web-frame" title="Web access frame" hidden></iframe>
+      </section>
+    </main>
+    <footer class="site-footer"><span>δ</span><span>MADE WITH CARE <span class="footer-dot" aria-hidden="true">·</span> 2026</span></footer>
+    <script src="/assets/web-browse.js" defer></script>
+  </body>
+</html>

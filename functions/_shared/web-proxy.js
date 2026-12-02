@@ -119,19 +119,20 @@ async function fetchUpstream(request, startUrl, blocklist) {
 
 // Routes link clicks back through the proxy (so framed pages keep framing)
 // and prevents popup navigation. Subresources resolve via the injected base,
-// so the proxy path must be built from location.origin — the document's own
-// origin, unaffected by that base tag.
-const FRAME_SCRIPT =
-  '<script>(function(){var p=location.origin+"/web/proxy?url=";' +
-  'document.addEventListener("click",function(e){' +
-  'var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;' +
-  "if(!a)return;var href=a.href;" +
-  'if(!href||href.lastIndexOf("javascript:",0)===0)return;' +
-  "e.preventDefault();window.location.href=p+encodeURIComponent(href);});" +
-  "})();</script>";
+// so the proxy path must be absolute: built from location.origin plus the
+// path this very response was served at ("/web/proxy" or "/browse/proxy").
+function frameScript(proxyPath) {
+  return '<script>(function(){var p=location.origin+' + JSON.stringify(`${proxyPath}?url=`) + ";" +
+    'document.addEventListener("click",function(e){' +
+    'var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;' +
+    "if(!a)return;var href=a.href;" +
+    'if(!href||href.lastIndexOf("javascript:",0)===0)return;' +
+    "e.preventDefault();window.location.href=p+encodeURIComponent(href);});" +
+    "})();</script>";
+}
 
-function rewriteHtml(html, finalUrl) {
-  const injection = `<base href="${escapeAttr(finalUrl.href)}">${FRAME_SCRIPT}`;
+function rewriteHtml(html, finalUrl, proxyPath) {
+  const injection = `<base href="${escapeAttr(finalUrl.href)}">${frameScript(proxyPath)}`;
   // Meta refresh would send the frame straight to the source site.
   let body = html.replace(/<meta[^>]+http-equiv=("|')?refresh\1[^>]*>/gi, "");
   const head = body.match(/<head[^>]*>/i);
@@ -197,7 +198,10 @@ function noticeResponse(code, host) {
 // request. Denials come back as framable HTML so the iframe explains itself.
 export async function serveProxyPage(request, env) {
   const blocklist = proxyBlocklist(env);
-  const raw = new URL(request.url).searchParams.get("url");
+  const requestUrl = new URL(request.url);
+  // The route the page is served at; the frame snippet navigates back here.
+  const proxyPath = requestUrl.pathname;
+  const raw = requestUrl.searchParams.get("url");
   if (!raw) return noticeResponse("bad_url", null);
 
   const check = validateTarget(normalizeTargetInput(raw), blocklist);
@@ -221,7 +225,7 @@ export async function serveProxyPage(request, env) {
   const contentType = response.headers.get("Content-Type") || "";
   if (contentType.includes("text/html")) {
     const body = await response.text();
-    return new Response(request.method === "HEAD" ? null : rewriteHtml(body, finalUrl), {
+    return new Response(request.method === "HEAD" ? null : rewriteHtml(body, finalUrl, proxyPath), {
       status: response.status,
       headers: proxyHeaders(response)
     });
