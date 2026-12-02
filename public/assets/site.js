@@ -287,33 +287,41 @@ function renderArrangements(items, labels) {
   list.append(rows);
 }
 
+function applySharedChrome(content) {
+  setText(document.querySelector(".wordmark-name"), content.brand);
+  setText(document.querySelector(".site-footer > span:first-child"), content.footer.label);
+  const footerNote = document.querySelector(".site-footer > span:last-child");
+  if (footerNote) {
+    footerNote.replaceChildren(document.createTextNode(`${content.footer.note} `));
+    const dot = document.createElement("span");
+    dot.className = "footer-dot";
+    dot.setAttribute("aria-hidden", "true");
+    dot.textContent = "·";
+    footerNote.append(dot, document.createTextNode(` ${content.footer.year}`));
+  }
+}
+
 async function loadManagedContent() {
   const currentPage = document.body.dataset.page;
   try {
     const response = await fetch("/api/content", { headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error(`Content request returned ${response.status}.`);
     const { content, updatedAt } = await response.json();
-    const page = content.pages[currentPage];
-    if (currentPage && !page) throw new Error(`No managed content found for ${currentPage}.`);
-
     updateNavigation(content, currentPage);
     if (!currentPage) return;
+    const page = content.pages[currentPage];
+    if (!page) {
+      // The members gate and member pages are not managed content; they
+      // still get the live wordmark, navigation, and footer chrome.
+      applySharedChrome(content);
+      return;
+    }
     if (currentPage === "home") {
       homeUpdatedAt = updatedAt;
       applyHomeStamp();
       renderHomeArtifacts(content);
     } else updatePageHeading(page);
-    setText(document.querySelector(".wordmark-name"), content.brand);
-    setText(document.querySelector(".site-footer > span:first-child"), content.footer.label);
-    const footerNote = document.querySelector(".site-footer > span:last-child");
-    if (footerNote) {
-      footerNote.replaceChildren(document.createTextNode(`${content.footer.note} `));
-      const dot = document.createElement("span");
-      dot.className = "footer-dot";
-      dot.setAttribute("aria-hidden", "true");
-      dot.textContent = "·";
-      footerNote.append(dot, document.createTextNode(` ${content.footer.year}`));
-    }
+    applySharedChrome(content);
 
     if (currentPage === "projects") {
       renderProjects(page.items, content.labels);
