@@ -19,9 +19,9 @@ publicKey.kid = "test-key";
 
 const UPSTREAM_HTML = [
   '<!doctype html><html><head><meta charset="utf-8">',
-  '<meta http-equiv="refresh" content="0; url=https://evil.test/x">',
+  '<meta http-equiv="refresh" content="0; url=https://elsewhere.test/x">',
   "<title>T</title></head>",
-  '<body><a href="/wiki/Other">other</a><img src="/x.png"></body></html>'
+  '<body><a href="/docs/other">other</a><img src="/x.png"></body></html>'
 ].join("");
 
 const upstreamCalls = [];
@@ -31,7 +31,7 @@ globalThis.fetch = async (url) => {
     return new Response(JSON.stringify({ keys: [publicKey] }), { status: 200 });
   }
   upstreamCalls.push(url);
-  if (url === "https://en.wikipedia.org/wiki/Test") {
+  if (url === "https://any.test/docs/page") {
     return new Response(UPSTREAM_HTML, {
       status: 200,
       headers: {
@@ -43,13 +43,13 @@ globalThis.fetch = async (url) => {
       }
     });
   }
-  if (url === "https://en.wikipedia.org/wiki/Redirected") {
-    return new Response(null, { status: 301, headers: { Location: "/wiki/Test" } });
+  if (url === "https://any.test/redirect") {
+    return new Response(null, { status: 301, headers: { Location: "/docs/page" } });
   }
-  if (url === "https://en.wikipedia.org/wiki/Offlist") {
-    return new Response(null, { status: 301, headers: { Location: "https://evil.test/x" } });
+  if (url === "https://any.test/evil-hop") {
+    return new Response(null, { status: 301, headers: { Location: "https://tracker.ads.example.net/x" } });
   }
-  if (url === "https://en.wikipedia.org/plain.txt") {
+  if (url === "https://any.test/plain.txt") {
     return new Response("plain text", {
       status: 200,
       headers: { "Content-Type": "text/plain; charset=utf-8", "X-Frame-Options": "DENY" }
@@ -80,19 +80,18 @@ const ENV = {
   CLERK_ADMIN_USER_ID: "user_admin",
   CLERK_SECRET_KEY: "sk_test",
   CLERK_PUBLISHABLE_KEY: "pk_test_key",
+  WEB_PROXY_BLOCKLIST: "ads.example.net, example.net",
   ASSETS: { fetch: async () => new Response("asset", { status: 200 }) }
 };
 
 const worker = createWorker({ web: MEMBER, webGate: GATE });
 
-async function proxyRequest(query, options = {}) {
-  const url = `https://example.com/web/proxy${query}`;
-  const response = await worker.fetch(
-    new Request(url, { headers: { Cookie: await adminCookie() }, ...options }),
-    ENV,
+async function proxyRequest(query, env = ENV) {
+  return worker.fetch(
+    new Request(`https://example.com/web/proxy${query}`, { headers: { Cookie: await adminCookie() } }),
+    env,
     {}
   );
-  return response;
 }
 
 function resetCalls() {
@@ -103,7 +102,7 @@ function resetCalls() {
 test("signed-out visitors get the gate inside the proxy route, not the target", async () => {
   resetCalls();
   const response = await worker.fetch(
-    new Request("https://example.com/web/proxy?url=https://en.wikipedia.org/wiki/Test", {
+    new Request("https://example.com/web/proxy?url=https://any.test/docs/page", {
       headers: { Cookie: "nothing=1" }
     }),
     ENV,
@@ -116,7 +115,14 @@ test("signed-out visitors get the gate inside the proxy route, not the target", 
 
 test("proxy only answers GET and HEAD", async () => {
   resetCalls();
-  const response = await proxyRequest("?url=https://en.wikipedia.org/wiki/Test", { method: "POST" });
+  const response = await worker.fetch(
+    new Request("https://example.com/web/proxy?url=https://any.test/docs/page", {
+      method: "POST",
+      headers: { Cookie: await adminCookie() }
+    }),
+    ENV,
+    {}
+  );
   assert.equal(response.status, 405);
 });
 
@@ -128,32 +134,37 @@ test("a missing address gets a notice, not a fetch", async () => {
   assert.equal(upstreamCalls.length, 0);
 });
 
-test("off-allowlist hosts are refused before any fetch", async () => {
+test("blocklisted hosts and their subdomains are refused before any fetch", async () => {
   resetCalls();
-  const response = await proxyRequest("?url=https://evil.test/x");
-  assert.equal(response.status, 403);
-  assert.match(await response.text(), /not on the members allowlist/);
+  const direct = await proxyRequest("?url=https://example.net/x");
+  assert.equal(direct.status, 403);
+  assert.match(await direct.text(), /blocked here/);
+  const sub = await proxyRequest("?url=https://tracker.ads.example.net/x");
+  assert.equal(sub.status, 403);
   assert.equal(upstreamCalls.length, 0);
 });
 
 test("http targets are refused", async () => {
   resetCalls();
-  const response = await proxyRequest("?url=http://en.wikipedia.org/wiki/Test");
+  const response = await proxyRequest("?url=http://any.test/docs/page");
   assert.equal(response.status, 400);
   assert.match(await response.text(), /Only https/);
   assert.equal(upstreamCalls.length, 0);
 });
 
-test("IP-literal targets are refused", async () => {
+test("IP-literal and local targets are refused even with an empty blocklist", async () => {
   resetCalls();
-  const response = await proxyRequest("?url=https://127.0.0.1/wiki");
-  assert.equal(response.status, 400);
+  const open = { ...ENV, WEB_PROXY_BLOCKLIST: "" };
+  for (const target of ["https://127.0.0.1/docs", "https://localhost/admin", "https://db.internal/x", "https://printer.local/x"]) {
+    const response = await proxyRequest(`?url=${target}`, open);
+    assert.equal(response.status, 400, target);
+  }
   assert.equal(upstreamCalls.length, 0);
 });
 
-test("allowlisted pages come back framable: blockers gone, base injected, refresh stripped", async () => {
+test("unblocked pages come back framable: blockers gone, base injected, refresh stripped", async () => {
   resetCalls();
-  const response = await proxyRequest("?url=https://en.wikipedia.org/wiki/Test");
+  const response = await proxyRequest("?url=https://any.test/docs/page");
   const body = await response.text();
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("X-Frame-Options"), null);
@@ -161,53 +172,40 @@ test("allowlisted pages come back framable: blockers gone, base injected, refres
   assert.equal(response.headers.get("Set-Cookie"), null);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
   assert.match(response.headers.get("X-Robots-Tag"), /noindex/);
-  assert.match(body, /<base href="https:\/\/en\.wikipedia\.org\/wiki\/Test">/);
+  assert.match(body, /<base href="https:\/\/any\.test\/docs\/page">/);
   // The snippet must build its proxy URL from location.origin: the injected
   // base tag would otherwise hijack a relative "/web/proxy" path upstream.
   assert.match(body, /location\.origin\+"\/web\/proxy\?url="/);
-  // The meta refresh would otherwise fire the frame straight to evil.example.com.
   assert.doesNotMatch(body, /http-equiv="refresh"/i);
-  assert.doesNotMatch(body, /evil\.test/);
+  assert.doesNotMatch(body, /elsewhere\.test/);
 });
 
-test("same-site redirects are re-checked and followed inside the allowlist", async () => {
+test("same-site redirects are followed; hops onto blocked hosts are refused", async () => {
   resetCalls();
-  const response = await proxyRequest("?url=https://en.wikipedia.org/wiki/Redirected");
-  const body = await response.text();
-  assert.equal(response.status, 200);
-  assert.match(body, /<base href="https:\/\/en\.wikipedia\.org\/wiki\/Test">/);
-  assert.deepEqual(upstreamCalls, [
-    "https://en.wikipedia.org/wiki/Redirected",
-    "https://en.wikipedia.org/wiki/Test"
-  ]);
-});
+  const ok = await proxyRequest("?url=https://any.test/redirect");
+  const body = await ok.text();
+  assert.equal(ok.status, 200);
+  assert.match(body, /<base href="https:\/\/any\.test\/docs\/page">/);
 
-test("redirects onto an off-allowlist host are refused at the hop", async () => {
   resetCalls();
-  const response = await proxyRequest("?url=https://en.wikipedia.org/wiki/Offlist");
-  assert.equal(response.status, 403);
-  assert.match(await response.text(), /not on the members allowlist/);
-  assert.deepEqual(upstreamCalls, ["https://en.wikipedia.org/wiki/Offlist"]);
+  const hop = await proxyRequest("?url=https://any.test/evil-hop");
+  assert.equal(hop.status, 403);
+  assert.match(await hop.text(), /blocked here/);
+  assert.deepEqual(upstreamCalls, ["https://any.test/evil-hop"]);
 });
 
 test("non-HTML bodies pass through with framing blockers still stripped", async () => {
   resetCalls();
-  const response = await proxyRequest("?url=https://en.wikipedia.org/plain.txt");
+  const response = await proxyRequest("?url=https://any.test/plain.txt");
   assert.equal(response.status, 200);
   assert.equal(await response.text(), "plain text");
   assert.equal(response.headers.get("X-Frame-Options"), null);
   assert.equal(response.headers.get("Content-Type"), "text/plain; charset=utf-8");
 });
 
-test("an explicitly empty allowlist switches the viewer off", async () => {
+test("an empty blocklist leaves everything else readable", async () => {
   resetCalls();
-  const response = await worker.fetch(
-    new Request("https://example.com/web/proxy?url=https://en.wikipedia.org/wiki/Test", {
-      headers: { Cookie: await adminCookie() }
-    }),
-    { ...ENV, WEB_PROXY_ALLOWLIST: "" },
-    {}
-  );
-  assert.equal(response.status, 403);
-  assert.equal(upstreamCalls.length, 0);
+  const response = await proxyRequest("?url=https://any.test/docs/page", { ...ENV, WEB_PROXY_BLOCKLIST: "" });
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /<base href=/);
 });

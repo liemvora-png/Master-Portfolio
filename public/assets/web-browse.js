@@ -36,6 +36,6 @@
     if (!expectedSrc || frame.src !== new URL(expectedSrc, location.href).href) return;
     expectedSrc = null;
     status.dataset.state = "success";
-    status.textContent = "Opened. If the frame shows a notice instead, that site is not on the allowlist.";
+    status.textContent = "Opened. If the frame shows a notice instead, that site is blocked here.";
   });
 })();

@@ -82,9 +82,9 @@ Flow: a visitor joins through the form on `/web` (`POST /api/waitlist`, public),
 
 The member page carries an address box that opens pages inside the members area (`GET /web/proxy?url=https://…`). The Worker gates the proxy with the same waitlist check as `/web`, fetches the target with cookies and auth headers stripped at both ends, drops headers that block framing (`X-Frame-Options`, CSP) and upstream `Set-Cookie`s, injects a `<base>` so images and styles load from the source site, and a click-handler so links keep navigating through the proxy inside the frame. Responses are `no-store` and `noindex`.
 
-Only domains on the allowlist are fetched — exact match or subdomain. Set the list in `WEB_PROXY_ALLOWLIST` in `wrangler.jsonc` (comma-separated; empty string switches the viewer off; each redirect hop is re-checked against the same list). https only, no IP addresses, no ports, no credentials in the URL.
+Any https site can be read unless the owner blocks it: `WEB_PROXY_BLOCKLIST` in `wrangler.jsonc` (comma-separated; an entry blocks itself and its subdomains; empty or unset blocks nothing extra). Each redirect hop is re-checked against the same rules. Some refusals are hard-coded regardless of the list: https only, no ports, no credentials in the URL, no IP addresses, and no `localhost`/`.local`/`.internal` hosts.
 
-Known limits, by design: it is a reading proxy. Sites that require login, run heavy client-side JavaScript, or rely on `fetch`/XHR to their own API will render partially or not at all; upstream `meta` refresh pages are neutralized. The proxy fetches as the Worker, not as the visitor, so source-side geolocation and rate limits see Cloudflare.
+Known limits, by design: it is a reading proxy. Sites that require login, run heavy client-side JavaScript, or rely on `fetch`/XHR to their own API will render partially or not at all; upstream `meta` refresh pages are neutralized. The proxy fetches as the Worker, not as the visitor, so source-side geolocation and rate limits see Cloudflare (Wikimedia in particular bot-blocks Cloudflare egress from time to time).
 
 ## Editing content
 
