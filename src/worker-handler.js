@@ -1,4 +1,5 @@
 import { authorizationBody, authorizeAdmin } from "../functions/_shared/clerk.js";
+import { authorizeWaitlisted } from "../functions/_shared/clerk-waitlist.js";
 import { jsonResponse } from "../functions/_shared/content.js";
 import { onRequest as adminContent } from "../functions/api/admin/content.js";
 import { handleAdminBooking, onRequest as adminPortfolio } from "../functions/api/admin/portfolio.js";
@@ -9,6 +10,7 @@ import { onRequest as bookingApi } from "../functions/api/bookings.js";
 import { onRequest as galleryApi } from "../functions/api/gallery.js";
 import { onRequest as newsApi } from "../functions/api/news.js";
 import { onRequest as publicContent } from "../functions/api/content.js";
+import { onRequestPost as waitlistJoin } from "../functions/api/waitlist.js";
 import { readSiteContent } from "../functions/_shared/site-storage.js";
 import { onRequest as servicesApi } from "../functions/api/services.js";
 
@@ -93,6 +95,28 @@ function adminPageResponse(template, request) {
   });
 }
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[ch]);
+}
+
+// Denied /web visitors get the gate page (always 200 so the instructions are
+// readable); admitted visitors get the member page. Neither is cacheable.
+function gatedPageResponse(template, request) {
+  return new Response(request.method === "HEAD" ? null : template, {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff"
+    }
+  });
+}
+
 export function createWorker(templates) {
   return {
     async fetch(request, env, context) {
@@ -115,6 +139,10 @@ export function createWorker(templates) {
       if (pathname === "/api/admin/gallery") return adminGallery({ request, env, context });
       if (pathname === "/api/news") return newsApi({ request, env, context });
       if (pathname === "/api/admin/news") return adminNews({ request, env, context });
+      if (pathname === "/api/waitlist") {
+        if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
+        return waitlistJoin({ request, env, context });
+      }
       if (pathname.startsWith("/api/admin/bookings/")) {
         return handleAdminBooking(request, env, pathname);
       }
@@ -141,6 +169,25 @@ export function createWorker(templates) {
           return jsonResponse(authorizationBody(authorization), authorization.status);
         }
         return notFoundResponse();
+      }
+
+      if (pathname === "/web" || pathname === "/web.html") {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          return jsonResponse({ error: "Method not allowed." }, 405);
+        }
+        const access = await authorizeWaitlisted(request, env);
+        if (access.ok) return gatedPageResponse(templates.web, request);
+
+        const publishableKey = env.CLERK_PUBLISHABLE_KEY || DEFAULT_CLERK_PUBLISHABLE_KEY;
+        const message = access.reason === "missing_token"
+          ? "Sign in below with the Clerk account you used to join the waitlist."
+          : access.message;
+        return gatedPageResponse(
+          templates.webGate
+            .replace("__CLERK_PUBLISHABLE_KEY_ATTR__", escapeHtml(publishableKey))
+            .replace("__WEB_ACCESS_MESSAGE__", escapeHtml(message)),
+          request
+        );
       }
 
       const page = PAGE_ROUTES.get(pathname);

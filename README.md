@@ -10,6 +10,7 @@ A minimal, responsive website with projects, accomplishments, arrangements, phot
 - `arrangements.html` — sheet music arrangements
 - `/services` — photography, piano lessons, and viola lessons
 - `/gallery` — R2-backed photography gallery
+- `/web` — members area, reserved for approved waitlist members
 - `/admin` — private visual content editor
 
 ## Cloudflare Worker setup
@@ -65,6 +66,17 @@ For booking email, configure Cloudflare Email Service (outbound sending) in addi
 Tech news is stored in the D1 `news_items` table and served only through `/api/news`. The News and Home pages do not contain static article fallback content. Use the admin Tech news editor or insert/update `news_items` directly to publish or remove digest entries.
 
 Keep the admin routes protected by Clerk regardless of the hostname used to reach the Worker. The API does not trust browser cookies or the visibility of the admin page; every admin request must include a valid Clerk bearer token.
+
+## Members area and waitlist
+
+`/web` is served only to approved waitlist members. The Worker verifies the visitor's Clerk session token (signature, issuer, expiry, same JWKS path as the admin routes), then looks the account up in the Clerk Backend API by `user id`, takes its primary email, and checks the matching waitlist entry: `invited` or `completed` pass, `pending` stays queued, `rejected` and missing entries are denied. Admin accounts in `CLERK_ADMIN_USER_ID(S)` always pass. The member page is never sent to an unapproved visitor; denied visitors get the gate page with sign-in and the join form.
+
+Setup:
+
+1. Enable the waitlist for the Clerk application in the Clerk dashboard. In dashboard-based approval mode, new sign-ups are blocked until an entry is approved, and approved members receive Clerk's invitation email.
+2. Set the secret: `wrangler secret put CLERK_SECRET_KEY` (and the same for the preview environment). The secret key never goes into `wrangler.jsonc` or the repository. Without it, `/web` shows a setup notice on the gate page and joining reports the waitlist is unavailable.
+
+Flow: a visitor joins through the form on `/web` (`POST /api/waitlist`, public), Clerk stores the email and dedupes on rejoin, the owner approves entries in the Clerk dashboard, the member signs in with the same email, and `/web` opens for that session. Approving takes effect within a minute: per-isolate decision caches expire after 60 seconds for passes and 15 seconds for denials. Clerk API failures fail closed with a retry message.
 
 ## Editing content
 

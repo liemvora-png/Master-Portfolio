@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f1e9">
+    <script>
+      (function () {
+        var theme = null;
+        try { theme = localStorage.getItem("theme"); } catch (e) {}
+        if (theme === "dark" || theme === "light") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+      })();
+    </script>
+    <meta name="description" content="Members-only corner of the site, reserved for approved waitlist members.">
+    <title>Liem Vora: Members</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/assets/site.js" defer></script>
+  </head>
+  <body data-page="web">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="wordmark" href="/" aria-label="Liem Vora home"><span class="wordmark-symbol" aria-hidden="true">δ</span><span class="wordmark-name">Liem Vora</span></a>
+      <nav class="site-nav" id="site-navigation" aria-label="Main navigation">
+        <a href="/">Home</a>
+        <a href="/projects">Projects</a>
+        <a href="/accomplishments.html">Accomplishments</a>
+        <a href="/arrangements.html">Arrangements</a>
+        <a href="/services">Services</a>
+        <a href="/gallery">Gallery</a>
+        <a href="/news">News</a>
+      </nav>
+      <div class="header-actions">
+        <button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="site-navigation" aria-expanded="false"><span class="menu-toggle-lines" aria-hidden="true"><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span></span></button>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span></button>
+        <a class="admin-entry-button" href="/admin">Admin <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+    <main id="main">
+      <section class="intro" aria-labelledby="page-title">
+        <h1 id="page-title">Members</h1>
+        <!-- TODO(owner): replace the placeholder line once the members programme copy exists; keep it honest until then. -->
+        <p class="intro-copy">You're in. Placeholder notice: this room is live, and its programme copy arrives with the next issue. Until then, everything else stays one click away.</p>
+      </section>
+
+      <section class="booking-section" aria-labelledby="back-title">
+        <div class="section-heading"><h2 id="back-title">The rest of the programme</h2></div>
+        <div class="editor-actions">
+          <a class="editor-button editor-button-secondary" href="/">Back to home</a>
+          <a class="editor-button editor-button-secondary" href="/projects">Projects</a>
+          <a class="editor-button editor-button-secondary" href="/news">News</a>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer"><span>δ</span><span>MADE WITH CARE <span class="footer-dot" aria-hidden="true">·</span> 2026</span></footer>
+  </body>
+</html>
