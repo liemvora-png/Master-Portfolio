@@ -83,6 +83,14 @@ test("home page welcomes visitors and displays its managed update time", () => {
   assert.match(siteScript, /dayLabel = "yesterday"/);
 });
 
+test("pages outside managed content keep live chrome without throwing", () => {
+  const siteScript = readFileSync(new URL("../public/assets/site.js", import.meta.url), "utf8");
+  // The members gate and member pages ship data-page="web", which the content
+  // API does not manage; site.js must update chrome and return, not throw.
+  assert.doesNotMatch(siteScript, /No managed content found/, "unmanaged pages must not error in loadManagedContent");
+  assert.match(siteScript, /if \(!page\) \{[\s\S]*?applySharedChrome\(content\);[\s\S]*?return;/, "unmanaged pages still get shared chrome");
+});
+
 test("navigation is reachable in the shipped markup; only JS adds menu state", () => {
   for (const templateName of templates) {
     const template = readFileSync(new URL(`../src/templates/${templateName}`, import.meta.url), "utf8");
