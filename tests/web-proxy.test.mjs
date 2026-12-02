@@ -99,6 +99,23 @@ function resetCalls() {
   clearWaitlistCache();
 }
 
+test("scheme-less and scheme-relative addresses are completed and proxied", async () => {
+  resetCalls();
+  const bare = await proxyRequest("?url=any.test/docs/page");
+  assert.equal(bare.status, 200);
+  assert.match(await bare.text(), /<base href="https:\/\/any\.test\/docs\/page">/);
+
+  resetCalls();
+  const schemeRelative = await proxyRequest("?url=//any.test/docs/page");
+  assert.equal(schemeRelative.status, 200);
+
+  resetCalls();
+  const singleLabel = await proxyRequest("?url=google");
+  assert.equal(singleLabel.status, 400);
+  assert.match(await singleLabel.text(), /full domain/);
+  assert.equal(upstreamCalls.length, 0);
+});
+
 test("signed-out visitors get the gate inside the proxy route, not the target", async () => {
   resetCalls();
   const response = await worker.fetch(

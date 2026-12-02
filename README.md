@@ -80,7 +80,7 @@ Flow: a visitor joins through the form on `/web` (`POST /api/waitlist`, public),
 
 ### Web access (page viewer)
 
-The member page carries an address box that opens pages inside the members area (`GET /web/proxy?url=https://…`). The Worker gates the proxy with the same waitlist check as `/web`, fetches the target with cookies and auth headers stripped at both ends, drops headers that block framing (`X-Frame-Options`, CSP) and upstream `Set-Cookie`s, injects a `<base>` so images and styles load from the source site, and a click-handler so links keep navigating through the proxy inside the frame. Responses are `no-store` and `noindex`.
+The member page carries an address box that opens pages inside the members area (`GET /web/proxy?url=https://…`). The box accepts plain addresses — `wikipedia.org/wiki/Pong` gets the `https://` scheme filled in — and suggests previously opened pages from that browser's history as the member types. The Worker gates the proxy with the same waitlist check as `/web`, fetches the target with cookies and auth headers stripped at both ends, drops headers that block framing (`X-Frame-Options`, CSP) and upstream `Set-Cookie`s, injects a `<base>` so images and styles load from the source site, and a click-handler so links keep navigating through the proxy inside the frame. Responses are `no-store` and `noindex`.
 
 Any https site can be read unless the owner blocks it: `WEB_PROXY_BLOCKLIST` in `wrangler.jsonc` (comma-separated; an entry blocks itself and its subdomains; empty or unset blocks nothing extra). Each redirect hop is re-checked against the same rules. Some refusals are hard-coded regardless of the list: https only, no ports, no credentials in the URL, no IP addresses, and no `localhost`/`.local`/`.internal` hosts.
 

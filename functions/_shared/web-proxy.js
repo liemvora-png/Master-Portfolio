@@ -54,6 +54,17 @@ function hostBlocked(host, blocklist) {
   return blocklist.some((entry) => host === entry || host.endsWith(`.${entry}`));
 }
 
+// Members type addresses, not URIs: "wikipedia.org/wiki/Pong" gets the
+// https scheme filled in; "//host/path" gets just the scheme. Everything
+// still has to pass validateTarget afterwards.
+export function normalizeTargetInput(raw) {
+  const value = String(raw || "").trim();
+  if (!value) return "";
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) return value;
+  if (value.startsWith("//")) return `https:${value}`;
+  return `https://${value}`;
+}
+
 // Every URL that leaves the Worker — the request's target and each redirect
 // hop — passes this gate: https, no credentials, no ports, no IP literals or
 // internal hosts (never negotiable), then not on the blocklist.
@@ -71,6 +82,7 @@ function validateTarget(raw, blocklist) {
   if (!host || host.startsWith("[") || /^\d+(\.\d+){3}$/.test(host)) {
     return { ok: false, code: "bad_host", url };
   }
+  if (!host.includes(".")) return { ok: false, code: "bare_host", url, host };
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
     return { ok: false, code: "forbidden_host", url, host };
   }
@@ -147,6 +159,7 @@ function proxyHeaders(upstream) {
 const DENY_COPY = {
   bad_url: ["That address cannot be read here.", "Use a full https:// address."],
   bad_host: ["That address cannot be read here.", "Direct addresses to servers are not proxied."],
+  bare_host: ["That address cannot be read here.", "Type a full domain, like example.com."],
   bad_redirect: ["That site sent a broken redirect.", "Try opening it directly."],
   too_many_redirects: ["That site bounced too many times.", "Try opening it directly."],
   https_only: ["Only https:// addresses can be read here.", "Type the full https:// address."],
@@ -187,7 +200,7 @@ export async function serveProxyPage(request, env) {
   const raw = new URL(request.url).searchParams.get("url");
   if (!raw) return noticeResponse("bad_url", null);
 
-  const check = validateTarget(raw, blocklist);
+  const check = validateTarget(normalizeTargetInput(raw), blocklist);
   if (!check.ok) return noticeResponse(check.code, check.host || check.url?.hostname || null);
 
   let upstream;
