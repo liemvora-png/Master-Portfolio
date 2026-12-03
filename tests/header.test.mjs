@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 const templates = [
@@ -170,4 +170,26 @@ test("members address box completes from browsing history", () => {
   const browsePage = readFileSync(new URL("../src/templates/browse.html", import.meta.url), "utf8");
   assert.match(browsePage, /data-proxy-base="\/browse\/proxy"/);
   assert.match(browse, /dataset\.proxyBase/);
+});
+
+test("vendored Clerk bundles ship their lazy webpack chunks", () => {
+  // Both browser bundles resolve chunk URLs relative to their own script
+  // path; every chunk name is <name>_<tag>_<hash>_<version>.js. If an update
+  // changes the hash, the chunk files must be re-copied with it — this test
+  // catches a vendored bundle whose chunks went missing or stale.
+  const dir = new URL("../public/assets/vendor/", import.meta.url);
+  const entries = new Set(readdirSync(dir));
+  for (const [bundleFile, tag, probe] of [
+    ["clerk-ui-1.46.0.js", "_ui_", "framework"],
+    ["clerk-6.48.1.js", "_clerk.browser_", "vendors"]
+  ]) {
+    const bundle = readFileSync(new URL(bundleFile, dir), "utf8");
+    const hash = bundle.match(/h=\(\)=>"([0-9a-f]{6,})"/)?.[1];
+    assert.ok(hash, `${bundleFile} should expose its chunk hash`);
+    // Chunk names are built as name + tag + hash.slice(0,6) + "_<version>.js".
+    const version = bundle.match(/slice\(0,6\)\+"_([0-9.]+)\.js"/)?.[1];
+    assert.ok(version, `${bundleFile} should encode its version in chunk names`);
+    const chunk = `${probe}${tag}${hash.slice(0, 6)}_${version}.js`;
+    assert.ok(entries.has(chunk), `${chunk} must be vendored next to ${bundleFile}`);
+  }
 });
