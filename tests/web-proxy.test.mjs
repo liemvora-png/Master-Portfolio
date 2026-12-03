@@ -58,6 +58,16 @@ globalThis.fetch = async (url) => {
   if (url === "https://any.test/evil-hop") {
     return new Response(null, { status: 301, headers: { Location: "https://tracker.ads.example.net/x" } });
   }
+  if (url === "https://any.test/refreshy") {
+    return new Response('<!doctype html><html><head></head><body>ok</body></html>', {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Refresh": "0; url=https://tracker.ads.example.net/phish",
+        "Strict-Transport-Security": "max-age=63072000"
+      }
+    });
+  }
   if (url === "https://any.test/plain.txt") {
     return new Response("plain text", {
       status: 200,
@@ -238,14 +248,16 @@ test("unblocked pages come back framable: blockers gone, base injected, refresh 
   const body = await response.text();
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("X-Frame-Options"), null);
-  assert.equal(response.headers.get("Content-Security-Policy"), null);
+  // Upstream CSP is gone but the response carries its own sandbox CSP.
+  assert.match(response.headers.get("Content-Security-Policy"), /^sandbox allow-scripts allow-forms allow-modals$/);
   assert.equal(response.headers.get("Set-Cookie"), null);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
   assert.match(response.headers.get("X-Robots-Tag"), /noindex/);
   assert.match(body, /<base href="https:\/\/any\.test\/docs\/page">/);
-  // The snippet must build its proxy URL from location.origin: the injected
-  // base tag would otherwise hijack a relative "/web/proxy" path upstream.
-  assert.match(body, /location\.origin\+"\/web\/proxy\?url="/);
+  // The snippet carries the absolute proxy URL: the document runs in a
+  // sandboxed opaque origin (location.origin === "null") and the injected
+  // base would hijack any relative path.
+  assert.match(body, /var p="https:\/\/example\.com\/web\/proxy\?url="/);
   assert.doesNotMatch(body, /http-equiv="refresh"/i);
   assert.doesNotMatch(body, /elsewhere\.test/);
 });
@@ -280,6 +292,15 @@ test("an empty blocklist leaves everything else readable", async () => {
   assert.match(await response.text(), /<base href=/);
 });
 
+test("upstream Refresh headers and host headers never reach the frame", async () => {
+  resetCalls();
+  const response = await proxyRequest("?url=https://any.test/refreshy");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Refresh"), null);
+  assert.equal(response.headers.get("Strict-Transport-Security"), null);
+  assert.doesNotMatch(await response.text(), /tracker\.ads\.example\.net/);
+});
+
 test("the /browse page and /browse/proxy are public, no sign-in needed", async () => {
   resetCalls();
   const page = await worker.fetch(new Request("https://example.com/browse"), ENV, {});
@@ -298,7 +319,7 @@ test("the /browse page and /browse/proxy are public, no sign-in needed", async (
   assert.match(body, /<base href="https:\/\/any\.test\/docs\/page">/);
   // The public page's snippet must route clicks through the public proxy,
   // not the gated member one.
-  assert.match(body, /location\.origin\+"\/browse\/proxy\?url="/);
+  assert.match(body, /var p="https:\/\/example\.com\/browse\/proxy\?url="/);
 });
 
 test("the public proxy still refuses blocklisted hosts and answers GET only", async () => {

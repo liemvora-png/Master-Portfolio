@@ -11,6 +11,9 @@ const MAX_REDIRECT_HOPS = 5;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 // Framing blockers, upstream cookies, and hop-by-hop plumbing never reach the frame.
+// Refresh: is the HTTP twin of the stripped meta-refresh — it would navigate the
+// frame past validateTarget. Link/HSTS/report-to/nel describe the upstream host,
+// not us, and must not attach to this origin.
 const STRIPPED_RESPONSE_HEADERS = new Set([
   "x-frame-options",
   "content-security-policy",
@@ -22,7 +25,12 @@ const STRIPPED_RESPONSE_HEADERS = new Set([
   "transfer-encoding",
   "upgrade",
   "content-length",
-  "content-encoding"
+  "content-encoding",
+  "refresh",
+  "link",
+  "strict-transport-security",
+  "report-to",
+  "nel"
 ]);
 
 // Nothing the browser could replay back to the source site.
@@ -135,12 +143,12 @@ async function fetchUpstream(request, startUrl, blocklist) {
   return { denied: { code: "too_many_redirects" } };
 }
 
-// Routes link clicks back through the proxy (so framed pages keep framing)
-// and prevents popup navigation. Subresources resolve via the injected base,
-// so the proxy path must be absolute: built from location.origin plus the
-// path this very response was served at ("/web/proxy" or "/browse/proxy").
-function frameScript(proxyPath) {
-  return '<script>(function(){var p=location.origin+' + JSON.stringify(`${proxyPath}?url=`) + ";" +
+// Routes link clicks back through the proxy (so framed pages keep framing).
+// The base is built server-side as an absolute URL: proxied documents load in
+// a sandboxed opaque origin, where location.origin is literally "null" and a
+// relative path would resolve against the embedded <base> instead of here.
+function frameScript(proxyBase) {
+  return '<script>(function(){var p=' + JSON.stringify(proxyBase) + ";" +
     'document.addEventListener("click",function(e){' +
     'var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;' +
     "if(!a)return;var href=a.href;" +
@@ -167,8 +175,8 @@ function unwrapBingLinks(html) {
   });
 }
 
-function rewriteHtml(html, finalUrl, proxyPath) {
-  const injection = `<base href="${escapeAttr(finalUrl.href)}">${frameScript(proxyPath)}`;
+function rewriteHtml(html, finalUrl, proxyBase) {
+  const injection = `<base href="${escapeAttr(finalUrl.href)}">${frameScript(proxyBase)}`;
   let body = html;
   if (/(^|\.)bing\.com$/i.test(finalUrl.hostname)) {
     body = unwrapBingLinks(body);
@@ -194,6 +202,11 @@ function proxyHeaders(upstream) {
   headers.set("Cache-Control", "no-store");
   headers.set("X-Robots-Tag", "noindex, nofollow, noimageindex");
   headers.set("X-Content-Type-Options", "nosniff");
+  // Proxied documents may run their scripts, but never on this origin: the
+  // sandbox CSP keeps even a direct top-level hit on the proxy URL away
+  // from the site's cookies, DOM, and admin APIs. Match the iframe's
+  // sandbox attribute exactly — browsers intersect the two.
+  headers.set("Content-Security-Policy", "sandbox allow-scripts allow-forms allow-modals");
   return headers;
 }
 
@@ -240,7 +253,7 @@ export async function serveProxyPage(request, env) {
   const blocklist = proxyBlocklist(env);
   const requestUrl = new URL(request.url);
   // The route the page is served at; the frame snippet navigates back here.
-  const proxyPath = requestUrl.pathname;
+  const proxyBase = `${requestUrl.origin}${requestUrl.pathname}?url=`;
   const raw = requestUrl.searchParams.get("url");
   if (!raw) return noticeResponse("bad_url", null);
 
@@ -269,7 +282,7 @@ export async function serveProxyPage(request, env) {
   const contentType = response.headers.get("Content-Type") || "";
   if (contentType.includes("text/html")) {
     const body = await response.text();
-    return new Response(request.method === "HEAD" ? null : rewriteHtml(body, finalUrl, proxyPath), {
+    return new Response(request.method === "HEAD" ? null : rewriteHtml(body, finalUrl, proxyBase), {
       status: response.status,
       headers: proxyHeaders(response)
     });
