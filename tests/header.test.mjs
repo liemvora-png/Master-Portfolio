@@ -9,6 +9,7 @@ const templates = [
   "arrangements.html",
   "services.html",
   "gallery.html",
+  "browse.html",
   "admin.html"
 ];
 
@@ -160,4 +161,10 @@ test("members address box completes from browsing history", () => {
   assert.match(browse, /localStorage\.setItem\(HISTORY_KEY/);
   // Missing scheme is filled in client-side too, matching the server rule.
   assert.ok(browse.includes("return `https://${value}`;"));
+  // Each page points its frame at its own proxy: gated /web/proxy vs the
+  // public /browse/proxy. The shared script must not hardcode one of them.
+  assert.match(web, /data-proxy-base="\/web\/proxy"/);
+  const browsePage = readFileSync(new URL("../src/templates/browse.html", import.meta.url), "utf8");
+  assert.match(browsePage, /data-proxy-base="\/browse\/proxy"/);
+  assert.match(browse, /dataset\.proxyBase/);
 });

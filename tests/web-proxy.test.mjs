@@ -5,6 +5,7 @@ import { clearWaitlistCache } from "../functions/_shared/clerk-waitlist.js";
 
 const GATE = "<html><body>GATE __WEB_ACCESS_MESSAGE__</body></html>";
 const MEMBER = "<html><body>MEMBER ROOM</body></html>";
+const BROWSE = "<html><body data-page=\"browse\" data-proxy-base=\"/browse/proxy\">BROWSE ROOM</body></html>";
 
 const ISSUER = "https://clerk.example.com";
 const JWKS_URL = "https://clerk.example.com/.well-known/jwks.json";
@@ -84,7 +85,7 @@ const ENV = {
   ASSETS: { fetch: async () => new Response("asset", { status: 200 }) }
 };
 
-const worker = createWorker({ web: MEMBER, webGate: GATE });
+const worker = createWorker({ web: MEMBER, webGate: GATE, browse: BROWSE });
 
 async function proxyRequest(query, env = ENV) {
   return worker.fetch(
@@ -225,4 +226,44 @@ test("an empty blocklist leaves everything else readable", async () => {
   const response = await proxyRequest("?url=https://any.test/docs/page", { ...ENV, WEB_PROXY_BLOCKLIST: "" });
   assert.equal(response.status, 200);
   assert.match(await response.text(), /<base href=/);
+});
+
+test("the /browse page and /browse/proxy are public, no sign-in needed", async () => {
+  resetCalls();
+  const page = await worker.fetch(new Request("https://example.com/browse"), ENV, {});
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /BROWSE ROOM/);
+
+  resetCalls();
+  const proxied = await worker.fetch(
+    new Request("https://example.com/browse/proxy?url=https://any.test/docs/page"),
+    ENV,
+    {}
+  );
+  assert.equal(proxied.status, 200);
+  const body = await proxied.text();
+  assert.doesNotMatch(body, /GATE/);
+  assert.match(body, /<base href="https:\/\/any\.test\/docs\/page">/);
+  // The public page's snippet must route clicks through the public proxy,
+  // not the gated member one.
+  assert.match(body, /location\.origin\+"\/browse\/proxy\?url="/);
+});
+
+test("the public proxy still refuses blocklisted hosts and answers GET only", async () => {
+  resetCalls();
+  const blocked = await worker.fetch(
+    new Request("https://example.com/browse/proxy?url=https://example.net/x"),
+    ENV,
+    {}
+  );
+  assert.equal(blocked.status, 403);
+  assert.match(await blocked.text(), /blocked here/);
+  assert.equal(upstreamCalls.length, 0);
+
+  const post = await worker.fetch(
+    new Request("https://example.com/browse/proxy?url=https://any.test/docs/page", { method: "POST" }),
+    ENV,
+    {}
+  );
+  assert.equal(post.status, 405);
 });

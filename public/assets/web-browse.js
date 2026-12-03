@@ -13,6 +13,9 @@
 
   const HISTORY_KEY = "web-access-history";
   const HISTORY_CAP = 15;
+  // Pages point the frame at their own proxy: /web/proxy is gated,
+  // /browse/proxy is public. Fallback keeps old markup working.
+  const PROXY_BASE = document.body.dataset.proxyBase || "/web/proxy";
   let expectedSrc = null;
 
   function readHistory() {
@@ -88,7 +91,7 @@
     const href = target.href;
     status.dataset.state = "pending";
     status.textContent = "Opening...";
-    expectedSrc = `/web/proxy?url=${encodeURIComponent(href)}`;
+    expectedSrc = `${PROXY_BASE}?url=${encodeURIComponent(href)}`;
     frame.hidden = false;
     frame.src = expectedSrc;
     remember(href);
