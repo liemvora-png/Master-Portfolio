@@ -170,6 +170,12 @@ test("members address box completes from browsing history", () => {
   const browsePage = readFileSync(new URL("../src/templates/browse.html", import.meta.url), "utf8");
   assert.match(browsePage, /data-proxy-base="\/browse\/proxy"/);
   assert.match(browse, /dataset\.proxyBase/);
+  // Proxied pages run in an opaque sandbox: never allow-same-origin, or the
+  // embedded document could read this site's session cookies.
+  for (const [name, page] of [["web.html", web], ["browse.html", browsePage]]) {
+    assert.match(page, /id="web-frame"[^>]*sandbox="allow-scripts allow-forms allow-modals"/, `${name} iframe must be sandboxed`);
+    assert.doesNotMatch(page, /sandbox="[^"]*allow-same-origin/, `${name} iframe must never allow same-origin`);
+  }
 });
 
 test("vendored Clerk bundles ship their lazy webpack chunks", () => {
