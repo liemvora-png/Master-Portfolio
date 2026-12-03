@@ -1,5 +1,6 @@
-// Members-only page viewer for /web. Fetches any https page EXCEPT hosts on
-// the owner's blocklist and returns it so it can render inside the members
+// Page viewer for /web (members) and /browse (public). Fetches any https
+// page EXCEPT hosts on the owner's blocklist, and turns words instead of an
+// address into a web search, returning pages so they render inside the
 // iframe: headers that block framing are stripped, a <base> is injected so
 // subresources resolve at the source site, and a small script routes link
 // clicks back through the proxy. No cookies or auth headers travel in either
@@ -63,6 +64,23 @@ export function normalizeTargetInput(raw) {
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) return value;
   if (value.startsWith("//")) return `https:${value}`;
   return `https://${value}`;
+}
+
+// Words instead of an address search the whole web rather than getting an
+// error: the result page is just another https URL and goes through the
+// same validation and framing rules as any other page. A query is anything
+// with spaces in it, or whose first segment has no dot — a dotless single
+// word can never be a public host anyway, so it reads better as a search.
+const SEARCH_BASE = "https://www.bing.com/search?q=";
+
+export function asSearchQuery(raw) {
+  const value = String(raw || "").trim();
+  if (!value) return null;
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value) || value.startsWith("//")) return null;
+  if (/\s/.test(value)) return value;
+  const head = value.split(/[/?#]/)[0];
+  if (!head.includes(".") && !head.includes(":")) return value;
+  return null;
 }
 
 // Every URL that leaves the Worker — the request's target and each redirect
@@ -131,10 +149,32 @@ function frameScript(proxyPath) {
     "})();</script>";
 }
 
+// Bing wraps result links in a /ck/a redirect: clicking one would bounce
+// through a Bing page whose own redirect script takes the frame off-site
+// and out of the proxy. The real target sits in the `u` parameter, base64url
+// encoded behind an "a1" marker — decode it so result links point straight
+// at the page and keep routing through the proxy.
+function unwrapBingLinks(html) {
+  return html.replace(/href="([^"]*\/ck\/a\?[^"]*(?:[?&]|&amp;)u=a1([A-Za-z0-9_-]+)[^"]*)"/gi, (match, href, b64) => {
+    try {
+      const canonical = b64.replace(/-/g, "+").replace(/_/g, "/");
+      const target = atob(canonical.padEnd(Math.ceil(canonical.length / 4) * 4, "="));
+      if (!/^https:\/\//i.test(target)) return match;
+      return `href="${escapeAttr(target)}"`;
+    } catch {
+      return match;
+    }
+  });
+}
+
 function rewriteHtml(html, finalUrl, proxyPath) {
   const injection = `<base href="${escapeAttr(finalUrl.href)}">${frameScript(proxyPath)}`;
+  let body = html;
+  if (/(^|\.)bing\.com$/i.test(finalUrl.hostname)) {
+    body = unwrapBingLinks(body);
+  }
   // Meta refresh would send the frame straight to the source site.
-  let body = html.replace(/<meta[^>]+http-equiv=("|')?refresh\1[^>]*>/gi, "");
+  body = body.replace(/<meta[^>]+http-equiv=("|')?refresh\1[^>]*>/gi, "");
   const head = body.match(/<head[^>]*>/i);
   if (head) {
     const at = head.index + head[0].length;
@@ -204,7 +244,11 @@ export async function serveProxyPage(request, env) {
   const raw = requestUrl.searchParams.get("url");
   if (!raw) return noticeResponse("bad_url", null);
 
-  const check = validateTarget(normalizeTargetInput(raw), blocklist);
+  const query = asSearchQuery(raw);
+  const target = query === null
+    ? normalizeTargetInput(raw)
+    : `${SEARCH_BASE}${encodeURIComponent(query)}`;
+  const check = validateTarget(target, blocklist);
   if (!check.ok) return noticeResponse(check.code, check.host || check.url?.hostname || null);
 
   let upstream;

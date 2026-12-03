@@ -42,14 +42,14 @@
     <main id="main">
       <section class="intro" aria-labelledby="page-title">
         <h1 id="page-title">Web access</h1>
-        <p class="intro-copy">Type an address and the page opens right here in the frame. Links keep you in the frame, and pages you open get suggested as you type.</p>
+        <p class="intro-copy">Type an address or a search and the page opens right here in the frame. Links keep you in the frame, and pages you open get suggested as you type.</p>
       </section>
 
       <section class="booking-section" aria-labelledby="browse-title">
         <div class="section-heading"><h2 id="browse-title">Open a page</h2></div>
         <p class="service-booking-note">It reads pages, it does not log in: sites that need a session or run heavy scripts render partially. Some sites are blocked by the owner, and local or internal addresses are never proxied.</p>
         <form id="browse-form" class="booking-form">
-          <label class="content-field booking-note-field"><span>Address</span><input id="browse-url" name="url" type="text" inputmode="url" list="browse-history" placeholder="wikipedia.org/wiki/Pong" required></label>
+          <label class="content-field booking-note-field"><span>Address or search</span><input id="browse-url" name="url" type="text" list="browse-history" placeholder="wikipedia.org/wiki/Pong, or anything to search" required></label>
           <datalist id="browse-history"></datalist>
           <button class="editor-button booking-submit" type="submit">Open</button>
           <p id="browse-status" class="editor-status booking-status" role="status" aria-live="polite"></p>
