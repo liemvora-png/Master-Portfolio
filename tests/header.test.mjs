@@ -161,6 +161,9 @@ test("members address box completes from browsing history", () => {
   assert.match(browse, /localStorage\.setItem\(HISTORY_KEY/);
   // Missing scheme is filled in client-side too, matching the server rule.
   assert.ok(browse.includes("return `https://${value}`;"));
+  // Plain words search the web; both sides must agree on the engine.
+  assert.match(browse, /https:\/\/www\.bing\.com\/search\?q=/);
+  assert.ok(browse.includes("searchQuery("));
   // Each page points its frame at its own proxy: gated /web/proxy vs the
   // public /browse/proxy. The shared script must not hardcode one of them.
   assert.match(web, /data-proxy-base="\/web\/proxy"/);

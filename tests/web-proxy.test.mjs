@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createWorker } from "../src/worker-handler.js";
+import { asSearchQuery } from "../functions/_shared/web-proxy.js";
 import { clearWaitlistCache } from "../functions/_shared/clerk-waitlist.js";
 
 const GATE = "<html><body>GATE __WEB_ACCESS_MESSAGE__</body></html>";
@@ -23,6 +24,13 @@ const UPSTREAM_HTML = [
   '<meta http-equiv="refresh" content="0; url=https://elsewhere.test/x">',
   "<title>T</title></head>",
   '<body><a href="/docs/other">other</a><img src="/x.png"></body></html>'
+].join("");
+
+const UPSTREAM_BING = [
+  '<!doctype html><html><head><title>Q - Bing</title></head><body><ul>',
+  '<li class="b_algo"><h2><a target="_blank" href="https://www.bing.com/ck/a?!&amp;&amp;p=deadbeef&amp;ptn=3&amp;u=a1aHR0cHM6Ly90YXJnZXQudGVzdC9wYWdl&amp;ntb=1">Target page</a></h2></li>',
+  '<li class="b_algo"><h2><a target="_blank" href="https://www.bing.com/ck/a?!&&p=cafebabe&u=a1Z2FyYmFnZQ&ntb=1">Garbage link</a></h2></li>',
+  '</ul></body></html>'
 ].join("");
 
 const upstreamCalls = [];
@@ -54,6 +62,18 @@ globalThis.fetch = async (url) => {
     return new Response("plain text", {
       status: 200,
       headers: { "Content-Type": "text/plain; charset=utf-8", "X-Frame-Options": "DENY" }
+    });
+  }
+  if (url === "https://www.bing.com/search?q=ck") {
+    return new Response(UPSTREAM_BING, {
+      status: 200,
+      headers: { "Content-Type": "text/html; charset=utf-8" }
+    });
+  }
+  if (url.startsWith("https://www.bing.com/search?q=")) {
+    return new Response(UPSTREAM_HTML, {
+      status: 200,
+      headers: { "Content-Type": "text/html; charset=utf-8" }
     });
   }
   throw new Error(`Unexpected fetch of ${url}`);
@@ -111,10 +131,42 @@ test("scheme-less and scheme-relative addresses are completed and proxied", asyn
   assert.equal(schemeRelative.status, 200);
 
   resetCalls();
+  // A single word can never be a public host: it reads as a search, not an error.
   const singleLabel = await proxyRequest("?url=google");
-  assert.equal(singleLabel.status, 400);
-  assert.match(await singleLabel.text(), /full domain/);
-  assert.equal(upstreamCalls.length, 0);
+  assert.equal(singleLabel.status, 200);
+  assert.deepEqual(upstreamCalls, ["https://www.bing.com/search?q=google"]);
+  assert.match(await singleLabel.text(), /<base href="https:\/\/www\.bing\.com\/search\?q=google">/);
+});
+
+test("words instead of an address become a web search", async () => {
+  resetCalls();
+  for (const input of ["cat%20pictures", "best%20coffee%20in%20tokyo"]) {
+    const response = await proxyRequest(`?url=${input}`);
+    assert.equal(response.status, 200, input);
+  }
+  assert.deepEqual(upstreamCalls, [
+    "https://www.bing.com/search?q=cat%20pictures",
+    "https://www.bing.com/search?q=best%20coffee%20in%20tokyo"
+  ]);
+});
+
+test("address-shaped input is never mistaken for a search", () => {
+  for (const address of ["https://x.test/a", "//x.test", "x.test/path", "127.0.0.1", "localhost:8080"]) {
+    assert.equal(asSearchQuery(address), null, address);
+  }
+  for (const words of ["google", "cat facts", "openai gpt"]) {
+    assert.equal(asSearchQuery(words), words);
+  }
+});
+
+test("Bing result links are unwrapped so clicks stay in the proxy", async () => {
+  resetCalls();
+  const response = await proxyRequest("?url=ck");
+  assert.equal(response.status, 200);
+  const body = await response.text();
+  assert.match(body, /href="https:\/\/target\.test\/page"/);
+  // A u= value that does not decode to https stays untouched.
+  assert.match(body, /href="https:\/\/www\.bing\.com\/ck\/a\?!&&p=cafebabe&u=a1Z2FyYmFnZQ&ntb=1"/);
 });
 
 test("signed-out visitors get the gate inside the proxy route, not the target", async () => {

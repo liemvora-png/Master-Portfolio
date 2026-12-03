@@ -1,8 +1,9 @@
-// Members page web access: the form points the frame at /web/proxy, which
-// refuses blocklisted and unsafe targets. The server gates the frame itself,
-// so a signed-out or unapproved visitor sees the gate page inside it.
-// The address box fills in the https scheme when it is missing and offers
-// the most recent matching page from this browser's history.
+// Web access (members page and public /browse): the form points the frame
+// at the page's own proxy, which refuses blocklisted and unsafe targets.
+// The server gates the members frame itself, so a signed-out or unapproved
+// visitor sees the gate page inside it. The box fills in the https scheme
+// when it is missing, offers recent pages from this browser's history, and
+// reads plain words as a web search.
 (() => {
   const form = document.querySelector("#browse-form");
   const input = document.querySelector("#browse-url");
@@ -47,6 +48,19 @@
     return `https://${value}`;
   }
 
+  // Words instead of an address become a web search, mirroring the server:
+  // anything with spaces, or a first segment with no dot, is a query.
+  const SEARCH_BASE = "https://www.bing.com/search?q=";
+  function searchQuery(raw) {
+    const value = String(raw || "").trim();
+    if (!value) return null;
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value) || value.startsWith("//")) return null;
+    if (/\s/.test(value)) return value;
+    const head = value.split(/[/?#]/)[0];
+    if (!head.includes(".") && !head.includes(":")) return value;
+    return null;
+  }
+
   // A "closest path" is a previous page this input resembles: the stored URL
   // begins with what is typed, or the typed text (scheme-less included)
   // matches somewhere inside it. Most recent first.
@@ -74,27 +88,33 @@
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const candidate = normalize(input.value);
-    let target = null;
-    try {
-      target = new URL(candidate);
-    } catch {
-      // Bad address: the status line says so, nothing loads.
+    const query = searchQuery(input.value);
+    let href = null;
+    if (query !== null) {
+      href = `${SEARCH_BASE}${encodeURIComponent(query)}`;
+    } else {
+      let target = null;
+      try {
+        target = new URL(normalize(input.value));
+      } catch {
+        // Bad address: the status line says so, nothing loads.
+      }
+      const protocolOk = target && (target.protocol === "https:" || target.protocol === "http:");
+      const hostOk = target && target.hostname.includes(".");
+      if (!target || !protocolOk || !hostOk) {
+        status.dataset.state = "error";
+        status.textContent = "Type an address, a domain, or words to search.";
+        return;
+      }
+      href = target.href;
     }
-    const protocolOk = target && (target.protocol === "https:" || target.protocol === "http:");
-    const hostOk = target && target.hostname.includes(".");
-    if (!target || !protocolOk || !hostOk) {
-      status.dataset.state = "error";
-      status.textContent = "Type a full address or domain, like wikipedia.org/wiki/Pong.";
-      return;
-    }
-    const href = target.href;
     status.dataset.state = "pending";
     status.textContent = "Opening...";
     expectedSrc = `${PROXY_BASE}?url=${encodeURIComponent(href)}`;
     frame.hidden = false;
     frame.src = expectedSrc;
-    remember(href);
+    // Searches store the words as typed; addresses store the resolved URL.
+    remember(query !== null ? query : href);
   });
 
   input.addEventListener("input", () => renderSuggestions(input.value));
