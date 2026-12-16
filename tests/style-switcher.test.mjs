@@ -72,7 +72,7 @@ test("liquid glass is one token-only override block with mandatory fallbacks", (
 
 // Behaviour: run the shipped switcher code (the marked block in site.js)
 // against a minimal DOM stub and click it.
-test("clicking the Style control puts data-style on the html element", () => {
+test("clicking the Style control puts data-style on the html element", async () => {
   const siteScript = readFileSync(new URL("../public/assets/site.js", import.meta.url), "utf8");
   const start = "// === site-style-switcher:start ===";
   const end = "// === site-style-switcher:end ===";
@@ -122,8 +122,12 @@ test("clicking the Style control puts data-style on the html element", () => {
   const glassOption = makeElement({ "aria-checked": "false" }, { styleOption: "liquid-glass" });
 
   const documentListeners = new Map();
+  const appended = [];
   const documentStub = {
     documentElement: html,
+    body: { appendChild(node) { appended.push(node); } },
+    createElement: () => makeElement(),
+    getElementById: () => null,
     querySelector(selector) {
       if (selector === "[data-style-toggle]") return toggle;
       if (selector === "[data-style-menu]") return menu;
@@ -143,6 +147,12 @@ test("clicking the Style control puts data-style on the html element", () => {
 
   const store = new Map();
   const sandbox = {
+    CSS: { supports: () => true },
+    btoa: (binary) => btoa(binary),
+    fetch: () => Promise.resolve({
+      ok: true,
+      arrayBuffer: () => Promise.resolve(new Uint8Array([137, 80, 78, 71]).buffer)
+    }),
     document: documentStub,
     window: {
       matchMedia: () => ({ matches: false, addEventListener() {} })
@@ -163,7 +173,11 @@ test("clicking the Style control puts data-style on the html element", () => {
 
   // Click "Liquid glass": data-style lands on <html> and persists.
   glassOption.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0)); // let the async defs injection settle
   assert.equal(html.getAttribute("data-style"), "liquid-glass", "clicking the option sets data-style on the html element");
+  assert.equal(html.getAttribute("data-lg-refract"), "on", "supported browsers also get data-lg-refract for the SVG filter token");
+  assert.equal(appended.length, 1, "the SVG filter defs are injected exactly once");
+  assert.ok(appended[0].innerHTML.includes('id="lg-refract"'), "the injected defs define the lg-refract filter");
   assert.equal(store.get("siteStyle"), "liquid-glass", "the choice is stored under siteStyle for the next load");
   assert.equal(glassOption.getAttribute("aria-checked"), "true", "the active option is marked");
   assert.equal(defaultOption.getAttribute("aria-checked"), "false");
@@ -174,6 +188,7 @@ test("clicking the Style control puts data-style on the html element", () => {
   toggle.dispatch("click");
   defaultOption.dispatch("click");
   assert.equal(html.getAttribute("data-style"), null, "Default removes the data-style attribute (fallback)");
+  assert.equal(html.getAttribute("data-lg-refract"), null, "Default also drops the SVG filter attribute");
 
   // Escape closes an open menu.
   toggle.dispatch("click");
@@ -204,4 +219,21 @@ test("reduced-transparency keeps the Default style even when glass is stored", (
   vm.runInContext(code, sandbox);
   sandbox.applySiteStyle("liquid-glass");
   assert.equal(html.getAttribute("data-style"), null, "stored glass must not apply while reduced transparency is on");
+});
+
+test("liquid glass ships refraction + reflection maps wired through the frost token", () => {
+  for (const asset of ["lg-displacement.png", "lg-specular.png"]) {
+    const bytes = readFileSync(new URL(`../public/assets/${asset}`, import.meta.url));
+    assert.ok(bytes.length > 1000, `${asset} must be a real generated map`);
+    assert.equal(bytes.subarray(1, 4).toString("ascii"), "PNG", `${asset} must be a PNG`);
+  }
+
+  const siteScript = readFileSync(new URL("../public/assets/site.js", import.meta.url), "utf8");
+  assert.match(siteScript, /<filter id="lg-refract"/, "site.js must define the lg-refract filter");
+  assert.match(siteScript, /feDisplacementMap[^>]*xChannelSelector="R" yChannelSelector="G"/, "refraction must displace by map channels");
+  assert.match(siteScript, /feComposite[^>]*operator="in"/, "the specular rim must mask the saturated layer");
+
+  const styles = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
+  assert.match(styles, /html\[data-style="liquid-glass"\]\[data-lg-refract="on"\]\s*\{/, "the refraction token must sit behind a feature-gated attribute");
+  assert.match(styles, /--panel-blur:\s*url\(#lg-refract\)/, "refraction must upgrade the same frost token, not per-component rules");
 });

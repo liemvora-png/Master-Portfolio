@@ -153,6 +153,16 @@
     --panel-blur: blur(16px) saturate(1.25);
     --panel-shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.28);
   }
+
+  /* Full Liquid Glass: refraction (feDisplacementMap over a displacement map)
+     and a specular rim, still the same tokens — no second pipeline. JS only
+     sets data-lg-refract="on" where the probe confirms url() works inside
+     backdrop-filter (Chromium); every other browser keeps the frost above. */
+  @supports (backdrop-filter: url(#lg-refract) blur(1px)) {
+    html[data-style="liquid-glass"][data-lg-refract="on"] {
+      --panel-blur: url(#lg-refract) blur(16px) saturate(1.4);
+    }
+  }
 }
 
 /* Fallback: if backdrop-filter is unsupported the frost cannot render, so the
