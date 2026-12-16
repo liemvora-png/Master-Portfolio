@@ -1421,6 +1421,11 @@ h1 span {
   box-shadow: var(--panel-shadow);
 }
 
+/* Author display:flex beats the UA [hidden] rule; re-hide it explicitly. */
+.style-menu[hidden] {
+  display: none;
+}
+
 .style-option {
   display: flex;
   align-items: center;

@@ -38,6 +38,12 @@ test("every template ships a Style control in .header-actions after the theme to
   }
 });
 
+test("the style menu is hidden until opened", () => {
+  const styles = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
+  assert.match(styles, /\.style-menu\s*\{[^}]*display:\s*flex/, "the menu is display:flex when open");
+  assert.match(styles, /\.style-menu\[hidden\]\s*\{[^}]*display:\s*none/, "display:flex overrides the UA [hidden] rule, so the hidden state needs an explicit rule");
+});
+
 test("the saved style is applied before first paint in every template", () => {
   for (const templateName of templates) {
     const template = readTemplate(templateName);
