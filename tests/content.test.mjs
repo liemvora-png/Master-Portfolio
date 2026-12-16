@@ -123,6 +123,8 @@ test("migration seed matches the supported content model", () => {
   assert.match(servicesMigration, /INSERT OR IGNORE INTO services \(id, title, description, price, position, active\)/);
   assert.match(servicesMigration, /'viola'/);
   assert.match(servicesMigration, /UPDATE services\s+SET title = 'Private piano lessons'/);
+  const footerMigration = readFileSync(new URL("../migrations/0009_footer_designed_with_ai.sql", import.meta.url), "utf8");
+  assert.match(footerMigration, /"note":"DESIGNED WITH AI"/);
 });
 
 test("rejects unsafe project URLs", () => {

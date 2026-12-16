@@ -134,6 +134,23 @@ test("home fold starts folded and only ever adds information", () => {
   assert.doesNotMatch(homeScript, /foldBtn\.setAttribute\("aria-label"/, "the fold's accessible name must contain its visible text (WCAG 2.5.3)");
 });
 
+test("works-card hover depth follows the cursor without fighting the reveal", () => {
+  const styles = readFileSync(new URL("../public/assets/home.css", import.meta.url), "utf8");
+  const homeScript = readFileSync(new URL("../public/assets/home.js", import.meta.url), "utf8");
+
+  // Hover lifts on the z axis and tilts toward the cursor; the inline
+  // perspective makes the translate3d visible, tilt vars come from pointer tracking.
+  assert.match(styles, /\.programme-entry:hover[^{]*\{[\s\S]*?perspective\(\d+px\)/, "hover must set an inline perspective");
+  assert.match(styles, /\.programme-entry:hover[^{]*\{[\s\S]*?rotateX\(var\(--tilt-x,/, "hover must read the tilt vars");
+  // Reveal drives the translate property: a transform-based reveal outranks the
+  // hover rule and silently kills the lift (observed once already).
+  assert.match(styles, /\[data-reveal\]\s*\{[^}]*translate:/, "reveal must drive translate");
+  assert.doesNotMatch(styles, /\[data-reveal\](?![\s\S]{0,400}?translate)[^{]*\{[^}]*transform:/, "no transform-based reveal on entries");
+  // Pointer wiring: mouse only, capped, resets on leave, reduced motion skips it.
+  assert.match(homeScript, /TILT_MAX_DEG = \d+;[\s\S]*pointerType !== "mouse"[\s\S]*--tilt-x/, "tilt wires mouse-only with a cap");
+  assert.match(homeScript, /setProperty\("--tilt-x", "0deg"\)/, "tilt must reset when the cursor leaves");
+});
+
 test("running-order entries name real artifacts and home uses one bounded news call", () => {
   const home = readFileSync(new URL("../src/templates/home.html", import.meta.url), "utf8");
   const siteScript = readFileSync(new URL("../public/assets/site.js", import.meta.url), "utf8");
@@ -190,4 +207,21 @@ test("members address box completes from browsing history", () => {
   const browsePage = readFileSync(new URL("../src/templates/browse.html", import.meta.url), "utf8");
   assert.match(browsePage, /data-proxy-base="\/browse\/proxy"/);
   assert.match(browse, /dataset\.proxyBase/);
+});
+
+test("wordmark is never underlined, Full programme is accent-filled, and footer reads DESIGNED WITH AI", () => {
+  const styles = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
+  const homeStyles = readFileSync(new URL("../public/assets/home.css", import.meta.url), "utf8");
+
+  assert.doesNotMatch(styles, /\.wordmark\[aria-current="page"\]\s*\{[^}]*text-decoration:\s*underline/);
+  assert.match(homeStyles, /body\[data-page="home"\] \.works-fold\s*\{[^}]*background:\s*var\(--olive\);[^}]*color:\s*var\(--on-accent\);/s);
+
+  for (const templateName of templates) {
+    const html = readFileSync(new URL(`../src/templates/${templateName}`, import.meta.url), "utf8");
+    assert.match(html, /DESIGNED WITH AI/, `${templateName} footer should read DESIGNED WITH AI`);
+    assert.doesNotMatch(html, /MADE WITH CARE/, `${templateName} footer should not still read MADE WITH CARE`);
+  }
+  const newsHtml = readFileSync(new URL("../public/news/index.html", import.meta.url), "utf8");
+  assert.match(newsHtml, /DESIGNED WITH AI/);
+  assert.doesNotMatch(newsHtml, /MADE WITH CARE/);
 });
