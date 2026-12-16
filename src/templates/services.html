@@ -11,6 +11,11 @@
         if (theme === "dark" || theme === "light") {
           document.documentElement.setAttribute("data-theme", theme);
         }
+        var siteStyle = null;
+        try { siteStyle = localStorage.getItem("siteStyle"); } catch (e) {}
+        if (siteStyle === "liquid-glass" && !(window.matchMedia && window.matchMedia("(prefers-reduced-transparency: reduce)").matches)) {
+          document.documentElement.setAttribute("data-style", "liquid-glass");
+        }
       })();
     </script>
     <meta name="description" content="Photography, private piano lessons, and private viola lessons.">
@@ -25,51 +30,96 @@
     <header class="site-header">
       <a class="wordmark" href="/" aria-label="Liem Vora home"><span class="wordmark-symbol" aria-hidden="true">δ</span><span class="wordmark-name">Liem Vora</span></a>
       <nav class="site-nav" id="site-navigation" aria-label="Main navigation">
-        <a href="/">Home</a>
         <a href="/projects">Projects</a>
         <a href="/accomplishments.html">Accomplishments</a>
         <a href="/arrangements.html">Arrangements</a>
         <a href="/services" aria-current="page">Services</a>
         <a href="/gallery">Gallery</a>
         <a href="/news">News</a>
-        <a href="/browse">Web access</a>
       </nav>
       <div class="header-actions">
         <button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="site-navigation" aria-expanded="false"><span class="menu-toggle-lines" aria-hidden="true"><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span></span></button>
         <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span></button>
-        <a class="admin-entry-button" href="/admin">Admin <span aria-hidden="true">↗</span></a>
+        <div class="style-switcher"><button class="style-toggle" type="button" data-style-toggle aria-label="Site style: Default" aria-haspopup="true" aria-expanded="false"><span class="style-toggle-icon" aria-hidden="true">◈</span></button><div class="style-menu" data-style-menu role="menu" aria-label="Site style" hidden><button class="style-option" type="button" role="menuitemradio" data-style-option="default" aria-checked="true">Default</button><button class="style-option" type="button" role="menuitemradio" data-style-option="liquid-glass" aria-checked="false">Liquid glass</button></div></div>
       </div>
     </header>
     <main id="main">
       <section class="intro" aria-labelledby="page-title">
         <h1 id="page-title">Services</h1>
-        <p class="intro-copy">Photography, piano lessons, and viola lessons.</p>
+        <p class="intro-copy">What are you looking for today?</p>
       </section>
 
-      <section class="services-section" aria-label="Services">
-        <div id="services-list" class="service-list" aria-live="polite">
-          <p class="empty-state">Loading services…</p>
-        </div>
+      <section class="services-section" aria-labelledby="music-title">
+        <article class="service-card" id="music-lessons">
+          <div class="service-head">
+            <h2 id="music-title">Music lessons</h2>
+            <p class="service-price" data-service-price="piano" hidden></p>
+            <p class="service-price" data-service-price="viola" hidden></p>
+          </div>
+          <p class="service-summary">Private piano and viola lessons for beginners and returning players.</p>
+          <dl class="service-details">
+            <div><dt>Who it suits</dt><dd>Beginners, returning players, and students preparing for school or exam work.</dd></div>
+            <div><dt>Lesson length</dt><dd>60 minutes, one to one.</dd></div>
+            <div><dt>What to bring</dt><dd>Your current pieces or books and a notebook. Viola students should bring their viola and bow.</dd></div>
+          </dl>
+          <a class="project-link" href="#booking-form">Request a lesson ↓</a>
+        </article>
+
+        <section class="booking-section" aria-labelledby="booking-title">
+          <div class="section-heading"><h2 id="booking-title">Request a music lesson</h2></div>
+          <p class="service-booking-note">Choose an open time and send a request for piano or viola. Lessons are not confirmed until you hear back.</p>
+          <p id="booking-resume" class="service-booking-note booking-resume" role="status" hidden></p>
+          <form id="booking-form" class="booking-form">
+            <label class="content-field"><span>Your name</span><input name="name" autocomplete="name" maxlength="120" required></label>
+            <label class="content-field"><span>Email</span><input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <label class="content-field"><span>Instrument</span><select name="service" required>
+              <option value="piano">Piano</option>
+              <option value="viola">Viola</option>
+            </select></label>
+            <label class="content-field"><span>Date</span><select name="date" required disabled><option value="">Checking available dates…</option></select></label>
+            <label class="content-field"><span>Available time</span><select name="time" required disabled><option value="">Choose a date first</option></select></label>
+            <label class="content-field booking-note-field"><span>Note (optional)</span><textarea name="note" rows="4" maxlength="1000"></textarea></label>
+            <button class="editor-button booking-submit" type="submit" disabled>Send request</button>
+            <p id="booking-status" class="editor-status booking-status" role="status" aria-live="polite"></p>
+          </form>
+        </section>
       </section>
 
-      <section class="booking-section" aria-labelledby="booking-title">
-        <div class="section-heading"><h2 id="booking-title">Request a lesson</h2></div>
-        <p class="service-booking-note">Choose an open time and send a request. Lessons are not confirmed until you hear back.</p>
-        <form id="booking-form" class="booking-form">
-          <label class="content-field"><span>Your name</span><input name="name" autocomplete="name" maxlength="120" required></label>
-          <label class="content-field"><span>Email</span><input name="email" type="email" autocomplete="email" maxlength="254" required></label>
-          <label class="content-field"><span>Instrument</span><select name="service" required>
-            <option value="piano">Piano</option>
-            <option value="viola">Viola</option>
-          </select></label>
-          <label class="content-field"><span>Date</span><input name="date" type="date" required></label>
-          <label class="content-field"><span>Available time</span><select name="time" required disabled><option value="">Choose a date first</option></select></label>
-          <label class="content-field booking-note-field"><span>Note (optional)</span><textarea name="note" rows="4" maxlength="1000"></textarea></label>
-          <button class="editor-button booking-submit" type="submit">Send request</button>
-          <p id="booking-status" class="editor-status booking-status" role="status" aria-live="polite"></p>
-        </form>
+      <section class="services-section" aria-labelledby="photography-title">
+        <article class="service-card" id="photography-sessions">
+          <div class="service-head">
+            <h2 id="photography-title">Photography sessions</h2>
+            <p class="service-price" data-service-price="photography" hidden></p>
+          </div>
+          <p class="service-summary">Portraits, events, and thoughtful visual storytelling.</p>
+          <dl class="service-details">
+            <div><dt>What is covered</dt><dd>Portraits, small events, and personal milestone sessions.</dd></div>
+            <div><dt>Session length</dt><dd>60 minutes for portraits; up to 2 hours for events.</dd></div>
+            <div><dt>Files delivered</dt><dd>Edited high-resolution images delivered through a private online gallery within one week.</dd></div>
+          </dl>
+          <a class="project-link" href="#photography-form">Enquire about a session ↓</a>
+        </article>
+
+        <section class="booking-section" aria-labelledby="photography-booking-title">
+          <div class="section-heading"><h2 id="photography-booking-title">Photography enquiry</h2></div>
+          <p class="service-booking-note">Share the kind of session, a rough date, and where you would like to shoot. I will reply with availability and next steps.</p>
+          <form id="photography-form" class="booking-form">
+            <label class="content-field"><span>Your name</span><input name="name" autocomplete="name" maxlength="120" required></label>
+            <label class="content-field"><span>Email</span><input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <label class="content-field"><span>Session type</span><select name="session" required>
+              <option value="Portrait">Portrait</option>
+              <option value="Event">Event</option>
+              <option value="Milestone">Milestone</option>
+              <option value="Other">Other</option>
+            </select></label>
+            <label class="content-field"><span>Preferred date or timing</span><input name="timing" maxlength="120" placeholder="e.g. a weekend in June"></label>
+            <label class="content-field booking-note-field"><span>Tell me about the session</span><textarea name="message" rows="4" maxlength="1000" required></textarea></label>
+            <button class="editor-button booking-submit" type="submit">Send enquiry</button>
+            <p id="photography-status" class="editor-status booking-status" role="status" aria-live="polite"></p>
+          </form>
+        </section>
       </section>
     </main>
-    <footer class="site-footer"><span>δ</span><span>MADE WITH CARE <span class="footer-dot" aria-hidden="true">·</span> 2026</span></footer>
+    <footer class="site-footer"><span>δ</span><span>MADE WITH CARE <span class="footer-dot" aria-hidden="true">·</span> 2026</span><span class="footer-links"><a href="/browse">Web access <span aria-hidden="true">↗</span></a><a class="admin-entry-button" href="/admin">Admin <span aria-hidden="true">↗</span></a></span></footer>
   </body>
 </html>

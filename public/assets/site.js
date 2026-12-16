@@ -51,7 +51,9 @@ function updatePageHeading(page) {
     if (dot) eyebrow.append(dot);
     eyebrow.append(document.createTextNode(page.eyebrow));
   }
-  setText(document.querySelector(".intro-copy"), page.description);
+  if (document.body.dataset.page !== "services") {
+    setText(document.querySelector(".intro-copy"), page.description);
+  }
   if (!["services", "gallery"].includes(document.body.dataset.page)) {
     setText(document.querySelector(".section-heading h2"), page.sectionTitle);
   }
@@ -67,6 +69,7 @@ function updateNavigation(content, currentPage) {
 
   nav.replaceChildren();
   for (const item of content.navigation) {
+    if (item.page === "home" || item.href === "/" || item.page === "browse" || item.href === "/browse") continue;
     const link = document.createElement("a");
     link.href = safeHref(item.href) || "#";
     link.textContent = item.label;
@@ -290,7 +293,7 @@ function renderArrangements(items, labels) {
 function applySharedChrome(content) {
   setText(document.querySelector(".wordmark-name"), content.brand);
   setText(document.querySelector(".site-footer > span:first-child"), content.footer.label);
-  const footerNote = document.querySelector(".site-footer > span:last-child");
+  const footerNote = document.querySelector(".site-footer > span:nth-of-type(2)");
   if (footerNote) {
     footerNote.replaceChildren(document.createTextNode(`${content.footer.note} `));
     const dot = document.createElement("span");
@@ -562,6 +565,103 @@ function initThemeToggle() {
   }
 }
 
+// === site-style-switcher:start ===
+const STYLE_STORAGE_KEY = "siteStyle";
+
+function storedStyle() {
+  try {
+    const value = localStorage.getItem(STYLE_STORAGE_KEY);
+    return value === "liquid-glass" || value === "default" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function prefersReducedTransparency() {
+  return window.matchMedia("(prefers-reduced-transparency: reduce)").matches;
+}
+
+function updateStyleControl() {
+  const applied = document.documentElement.getAttribute("data-style") === "liquid-glass" ? "liquid-glass" : "default";
+  const toggle = document.querySelector("[data-style-toggle]");
+  if (toggle) toggle.setAttribute("aria-label", applied === "liquid-glass" ? "Site style: Liquid glass" : "Site style: Default");
+  for (const option of document.querySelectorAll("[data-style-option]")) {
+    option.setAttribute("aria-checked", String(option.dataset.styleOption === applied));
+  }
+}
+
+function applySiteStyle(style) {
+  // prefers-reduced-transparency keeps the Default style: the stored choice
+  // survives, but the glass tokens are never applied while it is on.
+  if (style === "liquid-glass" && !prefersReducedTransparency()) {
+    document.documentElement.setAttribute("data-style", "liquid-glass");
+  } else {
+    document.documentElement.removeAttribute("data-style");
+  }
+  updateStyleControl();
+}
+
+function setStyleMenuOpen(open) {
+  const toggle = document.querySelector("[data-style-toggle]");
+  const menu = document.querySelector("[data-style-menu]");
+  if (!toggle || !menu) return;
+  toggle.setAttribute("aria-expanded", String(open));
+  menu.hidden = !open;
+}
+
+function initStyleSwitcher() {
+  const toggle = document.querySelector("[data-style-toggle]");
+  if (!toggle) return;
+
+  applySiteStyle(storedStyle() || "default");
+
+  toggle.addEventListener("click", () => {
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    setStyleMenuOpen(open);
+    if (open) {
+      const active = document.querySelector('[data-style-option][aria-checked="true"]')
+        || document.querySelector("[data-style-option]");
+      if (active) active.focus();
+    }
+  });
+
+  for (const option of document.querySelectorAll("[data-style-option]")) {
+    option.addEventListener("click", () => {
+      const style = option.dataset.styleOption === "liquid-glass" ? "liquid-glass" : "default";
+      try {
+        localStorage.setItem(STYLE_STORAGE_KEY, style);
+      } catch {
+        /* ignore storage errors */
+      }
+      applySiteStyle(style);
+      setStyleMenuOpen(false);
+      toggle.focus();
+    });
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+      setStyleMenuOpen(false);
+      toggle.focus();
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    if (toggle.getAttribute("aria-expanded") !== "true") return;
+    if (event.target && typeof event.target.closest === "function" && event.target.closest(".style-switcher")) return;
+    setStyleMenuOpen(false);
+  });
+
+  const media = window.matchMedia("(prefers-reduced-transparency: reduce)");
+  const onTransparencyChange = () => applySiteStyle(storedStyle() || "default");
+  if (typeof media.addEventListener === "function") {
+    media.addEventListener("change", onTransparencyChange);
+  } else if (typeof media.addListener === "function") {
+    media.addListener(onTransparencyChange);
+  }
+}
+// === site-style-switcher:end ===
+
 function initMobileMenu() {
   const toggle = document.querySelector(".menu-toggle");
   const nav = document.querySelector(".site-nav");
@@ -666,6 +766,7 @@ function initMobileMenu() {
 }
 
 initThemeToggle();
+initStyleSwitcher();
 initMobileMenu();
 loadManagedContent();
 loadHomeNews();

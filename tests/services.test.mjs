@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
-import { onRequest as availabilityRequest, getAvailableSlots } from "../functions/api/availability.js";
+import { onRequest as availabilityRequest, getAvailableSlots, getOpenDates } from "../functions/api/availability.js";
 import { onRequest as bookingRequest } from "../functions/api/bookings.js";
 import { onRequest as adminGalleryRequest } from "../functions/api/admin/gallery.js";
 import { handleAdminBooking, onRequest as adminPortfolioRequest } from "../functions/api/admin/portfolio.js";
 import { onRequest as galleryRequest } from "../functions/api/gallery.js";
 import { onRequest as servicesRequest } from "../functions/api/services.js";
+import { onRequest as photographyEnquiryRequest } from "../functions/api/photography-enquiry.js";
 
 function futureDate(offsetDays = 2) {
   const value = new Date();
@@ -241,6 +243,76 @@ test("booking rejects a slot that is not open", async () => {
     env: { DB: availabilityDb() }
   });
   assert.equal(response.status, 409);
+});
+
+test("photography enquiry has its own endpoint and escapes email text", async () => {
+  let sent;
+  const response = await photographyEnquiryRequest({
+    request: new Request("https://example.com/api/photography-enquiry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Ada <script>",
+        email: "ada@example.com",
+        session: "Portrait",
+        timing: "June",
+        message: "Hello & thanks"
+      })
+    }),
+    env: {
+      BOOKING_EMAIL_TO: "owner@gmail.com",
+      BOOKING_EMAIL_FROM: "enquiries@example.com",
+      BOOKING_EMAIL: {
+        async send(message) {
+          sent = message;
+        }
+      }
+    }
+  });
+  assert.equal(response.status, 201);
+  assert.equal(sent.replyTo, "ada@example.com");
+  assert.match(sent.text, /Name: Ada &lt;script&gt;/);
+  assert.match(sent.text, /Message: Hello &amp; thanks/);
+});
+
+test("services template keeps static copy and separate actions for both services", () => {
+  const template = readFileSync(new URL("../src/templates/services.html", import.meta.url), "utf8");
+  assert.match(template, /What are you looking for today\?/);
+  assert.doesNotMatch(template, /Photography, piano lessons, and viola lessons\./);
+  assert.doesNotMatch(template, /id="services-list"/);
+  assert.match(template, /id="music-title">Music lessons<\/h2>/);
+  assert.match(template, /id="photography-title">Photography sessions<\/h2>/);
+  assert.match(template, /data-service-price="piano"/);
+  assert.match(template, /data-service-price="viola"/);
+  assert.match(template, /data-service-price="photography"/);
+  assert.match(template, /id="booking-form"[\s\S]*name="service"[\s\S]*value="piano"[\s\S]*value="viola"/);
+  assert.match(template, /id="photography-form"/);
+  assert.match(template, /id="booking-resume"/);
+});
+
+test("open dates list future lesson days and exclude booked times", async () => {
+  const db = {
+    prepare(query) {
+      const all = async () => {
+        if (/FROM availability/.test(query)) {
+          return { results: [{ day_of_week: 1, start_time: "09:00", end_time: "11:00", exception_date: null, is_available: 1 }] };
+        }
+        if (/FROM lesson_bookings/.test(query)) {
+          return { results: [{ lesson_date: "2026-11-02", lesson_time: "09:00" }] };
+        }
+        return { results: [] };
+      };
+      return {
+        all,
+        bind() {
+          return { all };
+        }
+      };
+    }
+  };
+  assert.deepEqual(await getOpenDates(db, "2026-10-31", 4), [
+    { date: "2026-11-02", slots: [{ time: "10:00" }] }
+  ]);
 });
 
 test("service and gallery APIs only expose active public content", async () => {

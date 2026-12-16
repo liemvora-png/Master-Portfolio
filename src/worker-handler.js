@@ -7,6 +7,7 @@ import { onRequest as adminGallery } from "../functions/api/admin/gallery.js";
 import { onRequest as adminNews } from "../functions/api/admin/news.js";
 import { onRequest as availabilityApi } from "../functions/api/availability.js";
 import { onRequest as bookingApi } from "../functions/api/bookings.js";
+import { onRequest as photographyEnquiryApi } from "../functions/api/photography-enquiry.js";
 import { onRequest as galleryApi } from "../functions/api/gallery.js";
 import { onRequest as newsApi } from "../functions/api/news.js";
 import { onRequest as publicContent } from "../functions/api/content.js";
@@ -151,6 +152,7 @@ export function createWorker(templates) {
       if (pathname === "/api/gallery") return galleryApi({ request, env, context });
       if (pathname === "/api/availability") return availabilityApi({ request, env, context });
       if (pathname === "/api/bookings") return bookingApi({ request, env, context });
+      if (pathname === "/api/photography-enquiry") return photographyEnquiryApi({ request, env, context });
       if (pathname === "/api/admin/portfolio") return adminPortfolio({ request, env, context });
       if (pathname === "/api/admin/gallery") return adminGallery({ request, env, context });
       if (pathname === "/api/news") return newsApi({ request, env, context });

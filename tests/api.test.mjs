@@ -447,7 +447,9 @@ test("admin page provides visual sections and item controls instead of a JSON pa
   assert.match(script, /Move down/);
 });
 
-test("home page links to the protected admin editor", () => {
+test("home page links to the protected admin editor from the footer", () => {
   const template = readFileSync(new URL("../src/templates/home.html", import.meta.url), "utf8");
-  assert.match(template, /<a class="admin-entry-button" href="\/admin">Admin/);
+  const footer = template.match(/<footer class="site-footer">[\s\S]*?<\/footer>/);
+  assert.ok(footer, "home page should have a footer");
+  assert.match(footer[0], /<a class="admin-entry-button" href="\/admin">Admin/);
 });
