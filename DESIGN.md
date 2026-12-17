@@ -53,14 +53,6 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.sharp}"
     padding: "0.7rem 0.9rem"
-  button-fold:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.sharp}"
-    padding: "0.55rem 0.9rem"
-  button-fold-hover:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
   button-invert:
     backgroundColor: "transparent"
     textColor: "{colors.paper}"
@@ -95,7 +87,7 @@ components:
 
 The home page is the programme document of one working practice — the printed booklet itself, not a poster about it. Everything on the surface speaks that world's native material: rules and folios, a numbered running order of works, dated notices, a rubber-stamped issue line, a full-bleed box-office band with hatch texture. The paper is the site's own warm cream, the ink is the site's own near-black, and the one accent — box-office olive, pale sage on the night press — carries every mark that matters. Home wears the same palette as every other page on the site; the world answers that borrowing with structure, not colour. The visitor reads identity first (the name set as the season title), then proof of liveness (a real "Programme issued" timestamp fed by the content API), then the running order, then the notices, then the booking window. Nothing is centered-trio hero furniture; nothing is a row of equal cards.
 
-Depth is letterpress, never lighting: rules from 1px hairlines to a 4px masthead underline, a double olive border+outline on the issued stamp, a diagonal hatch band, and one small shadow under the stamp. There are no gradients, no glass, no rounded surfaces. Motion is the programme unfolding as you scroll — dated rows rise into place, one named control ("At a glance" / "Full programme") opens or closes the running order — and all content is visible by default without JS or under reduced motion.
+Depth is letterpress, never lighting: rules from 1px hairlines to a 4px masthead underline, a double olive border+outline on the issued stamp, a diagonal hatch band, and one small shadow under the stamp. There are no gradients, no glass, no rounded surfaces. Motion is the programme unfolding as you scroll — dated rows rise into place — and all content is visible by default without JS or under reduced motion.
 
 The system now ships across the **entire site**, per the owner's instruction to make the whole website uniform — same font, same colours, across all pages. `public/styles.css` itself carries the world's voice: `@font-face` blocks for Barlow Condensed (400/700) and Work Sans (400/700), self-hosted from `public/assets/fonts`, with no Google Fonts links left on any page; `:root` binds `--sans` and `--mono` to Work Sans and `--serif` to Barlow Condensed and declares the four-step ladder for every page; the global `body` sets the olive caret and the olive-on-pressed-paper scrollbar, and a global `::selection` paints olive ground with paper text, in both presses. Shared headings are restyled to the programme voice — h1/h2 in Barlow Condensed 700, uppercase; h1 at `--t-name` with 0.01em tracking — and no negative letter-spacing remains anywhere in the shipped CSS. The legacy Playfair Display / DM Sans / DM Mono binding is gone repo-wide. `public/assets/home.css` is home-scoped **structure only**: its `@font-face` and token-remap blocks moved up to `styles.css`. What stays home-scoped is furniture — masthead, running order, notices, stamp, band. Every other page (projects, gallery, services, arrangements, accomplishments, the news digest, admin) now speaks the same faces, ladder, palette, caret, and selection without loading anything extra.
 
@@ -117,9 +109,9 @@ The palette is one set, worn identically on every page: warm cream paper with on
 - **Programme Paper** (#f4f1e9, night press #171717): the page ground; also the text colour on the olive band and on olive fills.
 - **Pressed Paper** (#e7ddcd, night press #232322): the scrollbar track and the shared chrome's hover fill.
 - **Fresh Sheet** (#fffdf8, night press #1d1d1c): the one raised surface — the issued stamp's paper.
-- **Press Ink** (#242820, night press #e6e5e1): body text, the 4px masthead rule, entry names, notice titles, the fold control's hover fill.
+- **Press Ink** (#242820, night press #e6e5e1): body text, the 4px masthead rule, entry names, notice titles.
 - **Margin Grey** (#5f6257, night press #94938f): secondary text — entry gloss lines, notice dates, the masthead note, nav links, the theme-toggle glyph.
-- **Binding Brown** (#8a5a3c, night press #b3a691): hairline furniture — the fold control's border.
+- **Binding Brown** (#8a5a3c, night press #b3a691): hairline furniture — dashed editor frames and quiet control borders.
 - **Hairline Rule** (rgba(94,74,54,0.22), night press rgba(255,255,255,0.14)): entry-row rules, link underlines, and the shared chrome's control borders.
 
 Every value above arrives from `public/styles.css`, which this world reads and never redefines. That sheet also carries `--danger`, `--danger-line`, `--danger-soft`, `--hover`, `--on-accent` and `--brown-deep` for admin and form furniture; the shipped home surface uses none of them, so they are not part of this system's token set and must not be pulled into programme surfaces.
@@ -149,7 +141,7 @@ The ladder tokens are exactly four steps — `--t-folio` 0.72rem, `--t-body` 1.0
 - **Headline** (700, clamp(1.7rem,3.5vw,2.35rem), ls 0.08em, uppercase): section titles via `.section-heading h2`, site-wide; home overrides its h2s to clamp(1.5rem,3.4vw,2.1rem) ls 0.04em — The Season's Works, Notices, Box Office.
 - **Title / entry** (700, --t-entry 1.6rem, lh 1.05, ls 0.02em, uppercase): running-order work names; underlined with a hairline that thickens on hover.
 - **Body** (400, --t-body 1.02rem, lh 1.7): notes and copy, capped 46–62ch.
-- **Label / folio** (400, --t-folio 0.72rem, ls 0.16em, uppercase): stamps, the fold control, fallback status line; folio numerals and times use 0.85–0.95rem at ls 0.12em.
+- **Label / folio** (400, --t-folio 0.72rem, ls 0.16em, uppercase): stamps, fallback status line; folio numerals and times use 0.85–0.95rem at ls 0.12em.
 
 ### Named Rules
 **The Fixed Ladder Rule.** Hierarchy comes from the four-step ladder (folio, body, entry, name) before any invented size. One-off variants exist only as documented furniture steps; a new surface reaches for the ladder first.
@@ -184,7 +176,6 @@ The form language is letterpress-rectangular: corners are square everywhere in t
 
 ### Buttons
 - **Shape:** square (0px) for world controls; micro 2px only on inherited chrome controls.
-- **Fold control (At a glance / Full programme):** transparent on paper, 1px binding-brown border (#8a5a3c / #b3a691), folio label type (0.72rem, ls 0.16em, uppercase), padding 0.55rem 0.9rem. Hover inverts to ink fill with paper text (border included); one named control, both states named aloud via aria.
 - **Invert CTA (Services & booking):** sits on the olive band; 2px paper border, paper text, Barlow 700 1rem ls 0.16em, padding 0.85rem 1.4rem. Hover fills paper, text turns olive.
 - **Chrome controls (theme toggle, admin entry):** inherited unchanged from shared chrome — 40px min-height, 1px hairline border, the admin entry set in olive and the toggle glyph in margin grey; hover border goes olive on a Pressed Paper fill; focus is a 2px olive outline, offset 3px.
 - All state transitions are 160ms ease-out on colour properties only.
@@ -196,7 +187,7 @@ Shared chrome (styles.css) on the home page: centred flex row, Work Sans 0.76rem
 Fresh-sheet block, 2px olive border plus 1px olive outline at 3px offset (double ticket border), folio label line with a square status dot, the real timestamp in ink at 0.95rem ls 0.08em, rotated −1.6° and carrying the system's only shadow. Rotation is removed under reduced motion. It is an identity element: it always renders live content, never a decorative date.
 
 ### Programme entry (signature)
-The running-order row: olive folio numeral (01–04), uppercase entry name at --t-entry underlined in hairline, a gloss line in Margin Grey, an olive ↗ arrow. Hover turns the name olive and thickens its underline to 2px. The fold ("At a glance") collapses each gloss to zero height via a grid-rows transition — the row never jumps, the name always stays.
+The running-order row: olive folio numeral (01–04), uppercase entry name at --t-entry underlined in hairline, a gloss line in Margin Grey, an olive ↗ arrow. Hover turns the name olive and thickens its underline to 2px. Every entry is always open — the gloss line simply sits under the name.
 
 ### Notices (dated rows)
 Date line in Barlow 0.85rem ls 0.12em uppercase margin grey, title in Work Sans 500 1.1rem ink, source link in olive. Masthead's latest-notice line mirrors this: olive "Latest notice" folio, short date, headline link — fed by the news API, hidden when there is nothing real to show.

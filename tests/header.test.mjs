@@ -122,17 +122,13 @@ test("navigation is reachable in the shipped markup; only JS adds menu state", (
   }
 });
 
-test("home fold starts folded and only ever adds information", () => {
+test("the running order ships open: no fold control", () => {
   const home = readFileSync(new URL("../src/templates/home.html", import.meta.url), "utf8");
   const homeScript = readFileSync(new URL("../public/assets/home.js", import.meta.url), "utf8");
 
-  // The markup ships the full programme (no-JS sees all); JS folds at load and
-  // the control then only ever adds (world states: "Full programme" / "At a glance").
-  assert.match(home, /data-works-fold aria-expanded="false" aria-controls="works-list">Full programme<\/button>/);
-  assert.match(home, /<ul class="works-list" id="works-list" data-fold="full">/);
-  assert.match(homeScript, /localStorage\.getItem\("works-fold"\) !== "full"/);
-  assert.match(homeScript, /glance \? "Full programme" : "At a glance"/);
-  assert.doesNotMatch(homeScript, /foldBtn\.setAttribute\("aria-label"/, "the fold's accessible name must contain its visible text (WCAG 2.5.3)");
+  assert.doesNotMatch(home, /works-fold|data-fold/, "the fold control and its states were removed");
+  assert.doesNotMatch(homeScript, /works-fold|applyFold/, "home.js must not keep fold logic");
+  assert.match(home, /<ul class="works-list" id="works-list">/, "the programme list ships fully open");
 });
 
 test("programme entries are flat running-order rows, not cards", () => {
@@ -238,12 +234,10 @@ test("vendored Clerk bundles ship their lazy webpack chunks", () => {
   }
 });
 
-test("wordmark is never underlined, Full programme is accent-filled, and footer reads DESIGNED WITH AI", () => {
+test("wordmark is never underlined and footers read DESIGNED WITH AI", () => {
   const styles = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
-  const homeStyles = readFileSync(new URL("../public/assets/home.css", import.meta.url), "utf8");
 
   assert.doesNotMatch(styles, /\.wordmark\[aria-current="page"\]\s*\{[^}]*text-decoration:\s*underline/);
-  assert.match(homeStyles, /body\[data-page="home"\] \.works-fold\s*\{[^}]*background:\s*var\(--olive\);[^}]*color:\s*var\(--on-accent\);/s);
 
   for (const templateName of templates) {
     const html = readFileSync(new URL(`../src/templates/${templateName}`, import.meta.url), "utf8");

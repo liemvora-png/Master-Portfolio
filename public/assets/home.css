@@ -174,32 +174,6 @@ body[data-page="home"] .section-heading {
 
 /* --- The season's works: running order --- */
 
-body[data-page="home"] .works-fold {
-  min-height: 44px;
-  padding: 0.55rem 0.9rem;
-  border: 1px solid var(--olive);
-  background: var(--olive);
-  color: var(--on-accent);
-  font-family: var(--serif);
-  font-size: var(--t-folio);
-  font-weight: 400;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background-color 160ms ease-out, color 160ms ease-out;
-}
-
-body[data-page="home"] .works-fold:hover {
-  background: var(--ink);
-  color: var(--paper);
-  border-color: var(--ink);
-}
-
-body[data-page="home"] .works-fold:focus-visible {
-  outline: 2px solid var(--olive);
-  outline-offset: 3px;
-}
-
 body[data-page="home"] .works-list {
   margin: 1.4rem 0 0;
   padding: 0;
@@ -252,28 +226,13 @@ body[data-page="home"] .entry-name:hover {
 }
 
 body[data-page="home"] .entry-gloss {
-  display: grid;
-  grid-template-rows: 1fr;
   margin: 0.3rem 0 0;
-  transition: grid-template-rows 380ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 body[data-page="home"] .entry-gloss span {
-  min-height: 0;
-  overflow: hidden;
   color: var(--muted);
   font-size: 0.95rem;
   line-height: 1.6;
-  transition: opacity 260ms ease-out;
-}
-
-body[data-page="home"] .works-list[data-fold="glance"] .entry-gloss {
-  grid-template-rows: 1fr;
-  visibility: visible;
-}
-
-body[data-page="home"] .works-list[data-fold="glance"] .entry-gloss span {
-  opacity: 1;
 }
 
 body[data-page="home"] .entry-arrow {
@@ -295,14 +254,6 @@ body[data-page="home"] .programme-entry:hover .entry-arrow {
   body[data-page="home"] .programme-entry:hover,
   body[data-page="home"] .programme-entry:hover .entry-arrow {
     transform: none;
-  }
-
-  body[data-page="home"] .entry-gloss {
-    transition: none;
-  }
-
-  body[data-page="home"] .entry-gloss span {
-    transition: none;
   }
 }
 
