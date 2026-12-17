@@ -23,13 +23,13 @@
     "paletteProvenance": {
       "ownerDecision": "Two owner instructions, both shipped: 'Keep it same colour scheme as rest of the website' (home's private palette removed), then 'make the entire website uniform, same font, same colors, across all pages' (the world's @font-face blocks, --serif/--sans/--mono bindings, four-step ladder, caret, scrollbar, and ::selection moved onto :root in public/styles.css; the legacy Playfair Display / DM Sans / DM Mono bindings and their Google Fonts links removed repo-wide). public/assets/home.css now declares no colour token and is structure-only. Identity is carried by the site-wide faces plus structure.",
       "sharedSourceOfTruth": "public/styles.css — one palette for every page (the site-wide type move changed its font bindings but not its colours); world page CSS must not redefine colours.",
-      "singleColourLiteralInWorldCss": "box-shadow: 0 8px 18px -12px rgba(29, 31, 27, 0.5) on .home-update-status — an unlit near-black wash kept because it reads on both presses; it is not a palette token."
+      "singleColourLiteralInWorldCss": "box-shadow: 0 8px 18px -12px rgba(29, 31, 27, 0.5) on .home-update-status — an unlit near-black wash kept because it reads on both presses; it is not a palette token. The box-office CTA also uses the owner-requested ticket gold #F2C14E with ink #242820 text and border."
     },
     "typographyMeta": {
       "display": { "displayName": "Season Title (name)", "purpose": "Every page's h1 via --t-name in styles.css (700, uppercase, lh 0.95, ls 0.01em); home's masthead-name tightens lh to 0.92. One per page.", "sourceToken": "--t-name on :root (public/styles.css)" },
-      "headline": { "displayName": "Section Head", "purpose": "Programme section titles site-wide via .section-heading h2: Overture, The Season's Works, Notices, Box Office. Home overrides its h2s to a tighter step.", "sourceToken": ".section-heading h2 clamp(1.7rem, 3.5vw, 2.35rem) ls 0.08em (styles.css); home h2 clamp(1.5rem, 3.4vw, 2.1rem) ls 0.04em" },
+      "headline": { "displayName": "Section Head", "purpose": "Programme section titles site-wide via .section-heading h2: The Season's Works, Notices, Box Office. Home overrides its h2s to a tighter step.", "sourceToken": ".section-heading h2 clamp(1.7rem, 3.5vw, 2.35rem) ls 0.08em (styles.css); home h2 clamp(1.5rem, 3.4vw, 2.1rem) ls 0.04em" },
       "title": { "displayName": "Entry Name", "purpose": "Running-order work names, uppercase, hairline underline that thickens on hover. Site-wide analogue: .project-name clamp(1.65rem, 3.2vw, 2.2rem) ls 0.04em uppercase.", "sourceToken": "--t-entry" },
-      "body": { "displayName": "Programme Text", "purpose": "Work Sans text at --t-body, 46-62ch blocks; overture one step larger.", "sourceToken": "--t-body on :root (public/styles.css)" },
+      "body": { "displayName": "Programme Text", "purpose": "Work Sans text at --t-body, 46-62ch blocks.", "sourceToken": "--t-body on :root (public/styles.css)" },
       "label": { "displayName": "Folio", "purpose": "Stamps, fold control, status lines, dates: uppercase Barlow, tracked 0.12-0.16em. News digest .updated/time lines sit at the 0.85rem folio-time variant ls 0.12em.", "sourceToken": "--t-folio on :root (public/styles.css)" }
     },
     "typeBindingDebt": {
@@ -126,7 +126,7 @@
       "name": "Chrome Control",
       "kind": "button",
       "refersTo": "button-chrome",
-      "description": "Theme toggle / admin entry: shared chrome, unchanged on home; the 2px micro-radius is inherited legacy.",
+      "description": "Theme toggle in header actions and Admin link in the site footer as small muted monospace text; shared chrome, unchanged on home. The wordmark is the home link.",
       "html": "<a class=\"ds-chrome\" href=\"#\">Admin \u2197</a>",
       "css": ".ds-chrome { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.55rem 0.8rem; border: 1px solid var(--line); border-radius: 2px; background: transparent; color: var(--olive); font-family: \"Work Sans\", \"Helvetica Neue\", Arial, sans-serif; font-size: 0.72rem; text-decoration: none; transition: background-color 180ms ease, border-color 180ms ease; } .ds-chrome:hover { border-color: var(--olive); background: var(--paper-deep); } .ds-chrome:focus-visible { outline: 2px solid var(--olive); outline-offset: 3px; }"
     },
@@ -134,8 +134,8 @@
       "name": "Site Navigation",
       "kind": "nav",
       "refersTo": "button-chrome",
-      "description": "Shared chrome nav on the home page: margin-grey links, olive hover/current, hairline underline on current.",
-      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Home</a><a href=\"#\">Projects</a><a href=\"#\">Gallery</a><a href=\"#\">Services</a></nav>",
+      "description": "Shared chrome nav on the home page: margin-grey links, olive hover/current, hairline underline on current. No Home link; the wordmark carries home and the current-page styling. Web access sits in the site footer.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\">Projects</a><a href=\"#\">Gallery</a><a href=\"#\">Services</a></nav>",
       "css": ".ds-nav { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2.2rem); color: var(--muted); font-family: \"Work Sans\", \"Helvetica Neue\", Arial, sans-serif; font-size: 0.76rem; background: var(--paper); } .ds-nav a { color: inherit; text-decoration: none; transition: color 180ms ease; } .ds-nav a:hover, .ds-nav a[aria-current=\"page\"] { color: var(--olive); } .ds-nav a[aria-current=\"page\"] { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.35rem; } .ds-nav a:focus-visible { outline: 2px solid var(--olive); outline-offset: 5px; }"
     }
   ],

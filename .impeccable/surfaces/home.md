@@ -11,7 +11,7 @@ Scope: home page only (src/templates/home.html + new home-scoped CSS/JS). Visito
 
 Audience: recruiters and referred clients, equal weight. Job: decide within ~90 seconds whether this practice is real, current, and worth a conversation. Action: follow a work entry or open services/booking. Proof: the live last-updated stamp and dated news rows — real data from /api/content and /api/news. Constraints: preserve every site.js selector and behavior (wordmark, nav, footer spans, #home-last-updated, #home-news-list, theme toggle, skip link); no fabricated dates, events, or claims; admin entry stays reachable.
 
-Chosen direction: The Season Programme — the home page is the programme document of one working practice, in its own vocabulary: masthead, overture, running order of works, dated notices, box office. Memorable moment: the programme unfolds as you scroll — dated rows assemble, and the "at a glance / full programme" fold-out names its states.
+Chosen direction: The Season Programme — the home page is the programme document of one working practice, in its own vocabulary: masthead, running order of works, dated notices, box office. Memorable moment: the programme unfolds as you scroll — dated rows assemble, and the "at a glance / full programme" fold-out names its states.
 
 Unresolved: brand anchors (PRODUCT.md leaves them undecided); world adoption on the other five pages is a future round.
 
@@ -21,7 +21,7 @@ THESIS: The home page is the season programme of one person's working practice �
 
 OWN-WORLD: Programme print on the site's shared palette (owner instruction: same colour scheme as the rest of the site). Light theme: cream paper (#f4f1e9), deeper cream (#e7ddcd), near-black ink (#242820), olive (#58604b) carrying the marks; dark theme mirrors the shared tokens (paper #171717, ink #e6e5e1, olive #a9b891). No home-only palette — every colour is a shared styles.css token, so the home page flips with the site theme toggle. Barlow Condensed set as all-caps display on a fixed scale ladder (folio, body, entry, name); Work Sans as text grotesque. Letterpress structure: rules, folios, dated entry rows, a ticket-style issued stamp, hatch shadows — no gradients, no glass.
 
-STORY: The visitor lands on a masthead that works as a page: the name set as the season title, the real last-updated time rendered as a "programme issued" stamp — evidence the practice is live. Scroll reads as programme structure: overture (practice note), the season's works (projects, gallery, arrangements, accomplishments as running-order entries), notices (real dated news rows), booking window (services). They believe this practice is current, then follow a work or book time.
+STORY: The visitor lands on a masthead that works as a page: the name set as the season title, the real last-updated time rendered as a "programme issued" stamp — evidence the practice is live. Scroll reads as programme structure: the season's works (projects, gallery, arrangements, accomplishments as running-order entries), notices (real dated news rows), booking window (services). They believe this practice is current, then follow a work or book time.
 
 FIRST VIEWPORT: Left-set masthead, no centered trio: name as huge condensed caps at name scale, "Season 2026" folio beside it, the δ mark in olive, the issued stamp (real timestamp) at the masthead edge, one heavy rule beneath; the first dated notice rows peek at the fold. Primary action: "Works ↓" anchor in the masthead furniture, olive on paper.
 

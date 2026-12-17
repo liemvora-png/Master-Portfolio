@@ -51,7 +51,9 @@ function updatePageHeading(page) {
     if (dot) eyebrow.append(dot);
     eyebrow.append(document.createTextNode(page.eyebrow));
   }
-  setText(document.querySelector(".intro-copy"), page.description);
+  if (document.body.dataset.page !== "services") {
+    setText(document.querySelector(".intro-copy"), page.description);
+  }
   if (!["services", "gallery"].includes(document.body.dataset.page)) {
     setText(document.querySelector(".section-heading h2"), page.sectionTitle);
   }
@@ -67,6 +69,7 @@ function updateNavigation(content, currentPage) {
 
   nav.replaceChildren();
   for (const item of content.navigation) {
+    if (item.page === "home" || item.href === "/" || item.page === "browse" || item.href === "/browse") continue;
     const link = document.createElement("a");
     link.href = safeHref(item.href) || "#";
     link.textContent = item.label;
@@ -290,7 +293,7 @@ function renderArrangements(items, labels) {
 function applySharedChrome(content) {
   setText(document.querySelector(".wordmark-name"), content.brand);
   setText(document.querySelector(".site-footer > span:first-child"), content.footer.label);
-  const footerNote = document.querySelector(".site-footer > span:last-child");
+  const footerNote = document.querySelector(".site-footer > span:nth-of-type(2)");
   if (footerNote) {
     footerNote.replaceChildren(document.createTextNode(`${content.footer.note} `));
     const dot = document.createElement("span");
@@ -562,6 +565,183 @@ function initThemeToggle() {
   }
 }
 
+// === site-style-switcher:start ===
+const STYLE_STORAGE_KEY = "siteStyle";
+
+function storedStyle() {
+  try {
+    const value = localStorage.getItem(STYLE_STORAGE_KEY);
+    return value === "liquid-glass" || value === "default" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function prefersReducedTransparency() {
+  return window.matchMedia("(prefers-reduced-transparency: reduce)").matches;
+}
+
+// Liquid Glass refraction + reflection: one SVG filter pipeline (feDisplacementMap
+// over a generated displacement map, plus a specular rim map composited through
+// feComposite) that upgrades the frost token in browsers which accept url()
+// inside backdrop-filter. Only Chromium does; others keep the plain frost.
+// Chromium ignores external hrefs on feImage, so the PNG maps are fetched once
+// and inlined as data URIs.
+const LG_FILTER_ID = "lg-refract";
+const LG_MAP_GEOMETRY = 'x="8.333%" y="8.333%" width="83.333%" height="83.333%" preserveAspectRatio="none"';
+const LG_MAP_URLS = ["/assets/lg-displacement.png", "/assets/lg-specular.png"];
+let lgDefsPromise = null;
+
+function liquidGlassFiltersSupported() {
+  return typeof CSS !== "undefined"
+    && typeof CSS.supports === "function"
+    && CSS.supports("backdrop-filter", `url(#${LG_FILTER_ID}) blur(2px)`);
+}
+
+function lgMapDataUrl(url) {
+  return fetch(url).then((response) => {
+    if (!response.ok) throw new Error(`${url}: ${response.status}`);
+    return response.arrayBuffer();
+  }).then((buffer) => {
+    const bytes = new Uint8Array(buffer);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return `data:image/png;base64,${btoa(binary)}`;
+  });
+}
+
+// Resolves true once the filter defs exist in the document (or already did).
+function ensureLiquidGlassFilterDefs() {
+  if (typeof document.getElementById === "function" && document.getElementById(LG_FILTER_ID)) {
+    return Promise.resolve(true);
+  }
+  if (!document.body
+    || typeof document.body.appendChild !== "function"
+    || typeof document.createElement !== "function"
+    || typeof fetch !== "function"
+    || typeof btoa !== "function") {
+    return Promise.resolve(false);
+  }
+  if (!lgDefsPromise) {
+    lgDefsPromise = Promise.all(LG_MAP_URLS.map(lgMapDataUrl)).then(([displacement, specular]) => {
+      if (document.getElementById(LG_FILTER_ID)) return true;
+      const host = document.createElement("div");
+      host.setAttribute("aria-hidden", "true");
+      host.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden");
+      host.innerHTML = '<svg width="0" height="0">'
+        + '<defs><filter id="lg-refract" color-interpolation-filters="sRGB">'
+        + '<feGaussianBlur in="SourceGraphic" stdDeviation="1" result="blurred_source"/>'
+        + `<feImage href="${displacement}" ${LG_MAP_GEOMETRY} result="displacement_map"/>`
+        + '<feDisplacementMap in="blurred_source" in2="displacement_map" scale="20" xChannelSelector="R" yChannelSelector="G" result="displaced"/>'
+        + '<feColorMatrix in="displaced" type="saturate" values="1.5" result="displaced_saturated"/>'
+        + `<feImage href="${specular}" ${LG_MAP_GEOMETRY} result="specular_layer"/>`
+        + '<feGaussianBlur in="specular_layer" stdDeviation="1.2" result="specular_layer_blurred"/>'
+        + '<feComposite in="displaced_saturated" in2="specular_layer_blurred" operator="in" result="specular_saturated"/>'
+        + '<feBlend in="specular_saturated" in2="displaced" mode="normal"/>'
+        + '</filter></defs></svg>';
+      document.body.appendChild(host);
+      return true;
+    }).catch(() => {
+      lgDefsPromise = null;
+      return false;
+    });
+  }
+  return lgDefsPromise;
+}
+
+function updateStyleControl() {
+  const applied = document.documentElement.getAttribute("data-style") === "liquid-glass" ? "liquid-glass" : "default";
+  const toggle = document.querySelector("[data-style-toggle]");
+  if (toggle) toggle.setAttribute("aria-label", applied === "liquid-glass" ? "Site style: Liquid glass" : "Site style: Default");
+  for (const option of document.querySelectorAll("[data-style-option]")) {
+    option.setAttribute("aria-checked", String(option.dataset.styleOption === applied));
+  }
+}
+
+function applySiteStyle(style) {
+  // prefers-reduced-transparency keeps the Default style: the stored choice
+  // survives, but the glass tokens are never applied while it is on.
+  if (style === "liquid-glass" && !prefersReducedTransparency()) {
+    document.documentElement.setAttribute("data-style", "liquid-glass");
+    if (liquidGlassFiltersSupported()) {
+      // The attribute lands only after the defs exist: url(#missing) would
+      // invalidate the whole backdrop-filter and drop even the frost.
+      ensureLiquidGlassFilterDefs().then((ready) => {
+        if (document.documentElement.getAttribute("data-style") !== "liquid-glass") return;
+        if (ready) document.documentElement.setAttribute("data-lg-refract", "on");
+        else document.documentElement.removeAttribute("data-lg-refract");
+      });
+    } else {
+      document.documentElement.removeAttribute("data-lg-refract");
+    }
+  } else {
+    document.documentElement.removeAttribute("data-style");
+    document.documentElement.removeAttribute("data-lg-refract");
+  }
+  updateStyleControl();
+}
+
+function setStyleMenuOpen(open) {
+  const toggle = document.querySelector("[data-style-toggle]");
+  const menu = document.querySelector("[data-style-menu]");
+  if (!toggle || !menu) return;
+  toggle.setAttribute("aria-expanded", String(open));
+  menu.hidden = !open;
+}
+
+function initStyleSwitcher() {
+  const toggle = document.querySelector("[data-style-toggle]");
+  if (!toggle) return;
+
+  applySiteStyle(storedStyle() || "default");
+
+  toggle.addEventListener("click", () => {
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    setStyleMenuOpen(open);
+    if (open) {
+      const active = document.querySelector('[data-style-option][aria-checked="true"]')
+        || document.querySelector("[data-style-option]");
+      if (active) active.focus();
+    }
+  });
+
+  for (const option of document.querySelectorAll("[data-style-option]")) {
+    option.addEventListener("click", () => {
+      const style = option.dataset.styleOption === "liquid-glass" ? "liquid-glass" : "default";
+      try {
+        localStorage.setItem(STYLE_STORAGE_KEY, style);
+      } catch {
+        /* ignore storage errors */
+      }
+      applySiteStyle(style);
+      setStyleMenuOpen(false);
+      toggle.focus();
+    });
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+      setStyleMenuOpen(false);
+      toggle.focus();
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    if (toggle.getAttribute("aria-expanded") !== "true") return;
+    if (event.target && typeof event.target.closest === "function" && event.target.closest(".style-switcher")) return;
+    setStyleMenuOpen(false);
+  });
+
+  const media = window.matchMedia("(prefers-reduced-transparency: reduce)");
+  const onTransparencyChange = () => applySiteStyle(storedStyle() || "default");
+  if (typeof media.addEventListener === "function") {
+    media.addEventListener("change", onTransparencyChange);
+  } else if (typeof media.addListener === "function") {
+    media.addListener(onTransparencyChange);
+  }
+}
+// === site-style-switcher:end ===
+
 function initMobileMenu() {
   const toggle = document.querySelector(".menu-toggle");
   const nav = document.querySelector(".site-nav");
@@ -666,6 +846,7 @@ function initMobileMenu() {
 }
 
 initThemeToggle();
+initStyleSwitcher();
 initMobileMenu();
 loadManagedContent();
 loadHomeNews();
