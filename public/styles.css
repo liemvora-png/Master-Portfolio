@@ -105,7 +105,7 @@
   --paper: #171717;
   --paper-deep: #232322;
   --ink: #e6e5e1;
-  --muted: #94938f;
+  --muted: #b8b7ad;
   --olive: #a9b891;
   --hover: rgba(169, 184, 145, 0.11);
   --line: rgba(255, 255, 255, 0.14);
@@ -125,7 +125,7 @@
     --paper: #171717;
       --paper-deep: #232322;
     --ink: #e6e5e1;
-    --muted: #94938f;
+    --muted: #b8b7ad;
     --olive: #a9b891;
     --hover: rgba(169, 184, 145, 0.11);
       --line: rgba(255, 255, 255, 0.14);
@@ -223,7 +223,7 @@ a:focus-visible {
   background: var(--paper);
 }
 
-.skip-link:focus {
+.skip-link:focus-visible {
   transform: translateY(0);
 }
 
