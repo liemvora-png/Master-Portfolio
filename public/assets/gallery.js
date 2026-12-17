@@ -23,7 +23,14 @@ function showPhoto(photo, index) {
   frame.className = "gallery-photo-frame";
   const image = document.createElement("img");
   image.alt = photo.alt_text;
-  image.loading = "lazy";
+  // The first row can sit in the initial viewport: it must be discoverable by
+  // the preload scanner path immediately after the API response, not lazy.
+  if (index === 0) {
+    image.loading = "eager";
+    image.fetchPriority = "high";
+  } else {
+    image.loading = "lazy";
+  }
   image.decoding = "async";
   image.width = 1200;
   image.height = 900;

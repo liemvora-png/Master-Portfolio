@@ -28,32 +28,4 @@
       }).observe(newsList, { childList: true });
     }
   }
-
-  // Fold-out: named states "show details" / "hide details". site.js owns the
-  // masthead notice line and the notices rows (one shared /api/news call).
-  var foldBtn = document.querySelector("[data-works-fold]");
-  var worksList = document.getElementById("works-list");
-  if (!foldBtn || !worksList) return;
-
-  // Details start folded: the control adds information, it never removes it.
-  var glance = true;
-  try {
-    glance = localStorage.getItem("works-fold") !== "full";
-  } catch (e) {}
-
-  function applyFold() {
-    worksList.dataset.fold = glance ? "glance" : "full";
-    foldBtn.setAttribute("aria-expanded", String(!glance));
-    foldBtn.textContent = glance ? "Full programme" : "At a glance";
-  }
-
-  foldBtn.addEventListener("click", function () {
-    glance = !glance;
-    try {
-      localStorage.setItem("works-fold", glance ? "glance" : "full");
-    } catch (e) {}
-    applyFold();
-  });
-
-  applyFold();
 })();

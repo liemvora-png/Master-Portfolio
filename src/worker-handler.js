@@ -35,6 +35,42 @@ const PAGE_ROUTES = new Map([
 
 const DEFAULT_CLERK_PUBLISHABLE_KEY = "pk_live_Y2xlcmsubGllbXZvcmEuY2Mk";
 
+// Reviewed baseline for every response this Worker produces (pages, APIs,
+// assets). Staged rollout: CSP ships in report-only mode until inline and
+// Clerk origins are confirmed against real traffic, then it graduates to
+// Content-Security-Policy. 'unsafe-inline' is listed so report-only noise
+// maps to the known inline bootstraps instead of hiding them.
+const CLERK_ORIGIN = "https://clerk.liemvora.cc";
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
+};
+const HTML_CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  "frame-src 'self' " + CLERK_ORIGIN,
+  "script-src 'self' 'unsafe-inline' " + CLERK_ORIGIN,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self' " + CLERK_ORIGIN + " wss://clerk.liemvora.cc",
+  "object-src 'none'"
+].join("; ");
+
+function withSecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
+  if ((headers.get("Content-Type") || "").includes("text/html")) {
+    headers.set("Content-Security-Policy-Report-Only", HTML_CSP_REPORT_ONLY);
+  }
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 function stampTime(value) {
   if (typeof value !== "string" || !value) return null;
   const iso = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value.replace(" ", "T")}Z`;
@@ -135,8 +171,7 @@ function webGateResponse(templates, env, access, request) {
 }
 
 export function createWorker(templates) {
-  return {
-    async fetch(request, env, context) {
+  async function dispatch(request, env, context) {
       const { pathname } = new URL(request.url);
       const isAdminPage = pathname === "/admin" || pathname === "/admin.html";
 
@@ -248,7 +283,18 @@ export function createWorker(templates) {
         });
       }
 
-      return env.ASSETS.fetch(request);
+    return env.ASSETS.fetch(request);
+  }
+
+  return {
+    fetch(request, env, context) {
+      const { pathname } = new URL(request.url);
+      // Proxied pages own their (deliberately stripped) header set; the
+      // frame's safety comes from the sandbox attribute, not these headers.
+      if (pathname === "/web/proxy" || pathname === "/browse/proxy") {
+        return dispatch(request, env, context);
+      }
+      return dispatch(request, env, context).then(withSecurityHeaders);
     }
   };
 }
