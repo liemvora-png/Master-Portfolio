@@ -578,7 +578,7 @@ function initMobileMenu() {
   const syncHeaderMode = () => {
     if (fullHeader.matches) {
       toggle.classList.remove("is-active");
-      toggle.setAttribute("aria-expanded", "false");
+      toggle.setAttribute("aria-expanded", "true");
       nav.classList.remove("nav-open");
       nav.setAttribute("aria-hidden", "false");
       nav.inert = false;
@@ -629,6 +629,7 @@ function initMobileMenu() {
   });
 
   document.addEventListener("keydown", (event) => {
+    if (fullHeader.matches) return;
     if (toggle.getAttribute("aria-expanded") !== "true") return;
 
     if (event.key === "Escape") {
@@ -657,7 +658,8 @@ function initMobileMenu() {
 
   document.addEventListener("click", (event) => {
     if (
-      toggle.getAttribute("aria-expanded") === "true"
+      !fullHeader.matches
+      && toggle.getAttribute("aria-expanded") === "true"
       && !event.target.closest(".site-header")
     ) {
       setMenuOpen(false);
