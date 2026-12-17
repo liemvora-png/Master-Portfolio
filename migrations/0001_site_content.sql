@@ -74,6 +74,6 @@ VALUES (
   'site',
   'Liem Vora',
   '{"projectLink":"Visit website","arrangementLink":"View arrangement","emptyArrangements":"Arrangements will be added here."}',
-  '{"label":"δ","note":"MADE WITH CARE","year":"2026"}',
+  '{"label":"δ","note":"DESIGNED WITH AI","year":"2026"}',
   CURRENT_TIMESTAMP
 );

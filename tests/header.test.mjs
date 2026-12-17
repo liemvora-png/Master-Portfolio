@@ -10,10 +10,12 @@ const templates = [
   "services.html",
   "gallery.html",
   "browse.html",
+  "web.html",
+  "web-gate.html",
   "admin.html"
 ];
 
-test("every page uses the same header navigation order and includes Admin", () => {
+test("every page uses the same header navigation order and keeps Admin in the footer", () => {
   let expectedNavigation;
 
   for (const templateName of templates) {
@@ -24,11 +26,30 @@ test("every page uses the same header navigation order and includes Admin", () =
     const links = [...navigation[1].matchAll(/<a href="([^"]+)"/g)].map(([, href]) => href);
     if (expectedNavigation) assert.deepEqual(links, expectedNavigation, `${templateName} navigation order`);
     else expectedNavigation = links;
+    assert.ok(!links.includes("/"), `${templateName} navigation should not contain a Home link`);
+    assert.doesNotMatch(navigation[1], />Home<\/a>/, `${templateName} navigation should not contain a Home link`);
+    assert.ok(!links.includes("/browse"), `${templateName} navigation should not contain Web access`);
 
-    assert.match(template, /<a class="admin-entry-button" href="\/admin"/, `${templateName} should include Admin`);
+    const header = template.match(/<header class="site-header">[\s\S]*?<\/header>/);
+    assert.ok(header, `${templateName} should have the shared header`);
+    assert.doesNotMatch(header[0], /admin-entry-button/, `${templateName} header should not contain Admin`);
+    const footer = template.match(/<footer class="site-footer">[\s\S]*?<\/footer>/);
+    assert.ok(footer, `${templateName} should have the shared footer`);
+    assert.match(footer[0], /<a href="\/browse"/, `${templateName} footer should include Web access`);
+    assert.match(footer[0], /<a class="admin-entry-button" href="\/admin"/, `${templateName} footer should include Admin`);
+    if (templateName === "admin.html") {
+      assert.match(footer[0], /<a class="admin-entry-button" href="\/admin" aria-current="page"/, "admin footer link should mark the current page");
+    }
     assert.match(template, /<button class="menu-toggle"/, `${templateName} should include the always-visible menu button`);
     assert.match(template, /aria-controls="site-navigation"/);
   }
+});
+
+test("the wordmark is the home link and marks the current page on home", () => {
+  const home = readFileSync(new URL("../src/templates/home.html", import.meta.url), "utf8");
+  const other = readFileSync(new URL("../src/templates/projects.html", import.meta.url), "utf8");
+  assert.match(home, /<a class="wordmark" href="\/" aria-label="Liem Vora home" aria-current="page">/);
+  assert.match(other, /<a class="wordmark" href="\/" aria-label="Liem Vora home">/);
 });
 
 test("public pages lead with the title and ship no kicker line", () => {
@@ -113,6 +134,23 @@ test("home fold starts folded and only ever adds information", () => {
   assert.doesNotMatch(homeScript, /foldBtn\.setAttribute\("aria-label"/, "the fold's accessible name must contain its visible text (WCAG 2.5.3)");
 });
 
+test("works-card hover depth follows the cursor without fighting the reveal", () => {
+  const styles = readFileSync(new URL("../public/assets/home.css", import.meta.url), "utf8");
+  const homeScript = readFileSync(new URL("../public/assets/home.js", import.meta.url), "utf8");
+
+  // Hover lifts on the z axis and tilts toward the cursor; the inline
+  // perspective makes the translate3d visible, tilt vars come from pointer tracking.
+  assert.match(styles, /\.programme-entry:hover[^{]*\{[\s\S]*?perspective\(\d+px\)/, "hover must set an inline perspective");
+  assert.match(styles, /\.programme-entry:hover[^{]*\{[\s\S]*?rotateX\(var\(--tilt-x,/, "hover must read the tilt vars");
+  // Reveal drives the translate property: a transform-based reveal outranks the
+  // hover rule and silently kills the lift (observed once already).
+  assert.match(styles, /\[data-reveal\]\s*\{[^}]*translate:/, "reveal must drive translate");
+  assert.doesNotMatch(styles, /\[data-reveal\](?![\s\S]{0,400}?translate)[^{]*\{[^}]*transform:/, "no transform-based reveal on entries");
+  // Pointer wiring: mouse only, capped, resets on leave, reduced motion skips it.
+  assert.match(homeScript, /TILT_MAX_DEG = \d+;[\s\S]*pointerType !== "mouse"[\s\S]*--tilt-x/, "tilt wires mouse-only with a cap");
+  assert.match(homeScript, /setProperty\("--tilt-x", "0deg"\)/, "tilt must reset when the cursor leaves");
+});
+
 test("running-order entries name real artifacts and home uses one bounded news call", () => {
   const home = readFileSync(new URL("../src/templates/home.html", import.meta.url), "utf8");
   const siteScript = readFileSync(new URL("../public/assets/site.js", import.meta.url), "utf8");
@@ -131,7 +169,6 @@ test("mobile chrome keeps 44px touch targets", () => {
   const mobile = styles.match(/@media \(max-width: 700px\)[\s\S]*?\.intro/);
   assert.ok(mobile, "mobile block should exist");
   assert.match(mobile[0], /\.menu-toggle\s*\{[^}]*width:\s*44px;/);
-  assert.match(mobile[0], /\.admin-entry-button\s*\{[^}]*min-height:\s*44px;/);
   assert.match(mobile[0], /\.theme-toggle\s*\{[^}]*min-height:\s*44px;/);
 });
 
@@ -198,4 +235,21 @@ test("vendored Clerk bundles ship their lazy webpack chunks", () => {
     const chunk = `${probe}${tag}${hash.slice(0, 6)}_${version}.js`;
     assert.ok(entries.has(chunk), `${chunk} must be vendored next to ${bundleFile}`);
   }
+});
+
+test("wordmark is never underlined, Full programme is accent-filled, and footer reads DESIGNED WITH AI", () => {
+  const styles = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
+  const homeStyles = readFileSync(new URL("../public/assets/home.css", import.meta.url), "utf8");
+
+  assert.doesNotMatch(styles, /\.wordmark\[aria-current="page"\]\s*\{[^}]*text-decoration:\s*underline/);
+  assert.match(homeStyles, /body\[data-page="home"\] \.works-fold\s*\{[^}]*background:\s*var\(--olive\);[^}]*color:\s*var\(--on-accent\);/s);
+
+  for (const templateName of templates) {
+    const html = readFileSync(new URL(`../src/templates/${templateName}`, import.meta.url), "utf8");
+    assert.match(html, /DESIGNED WITH AI/, `${templateName} footer should read DESIGNED WITH AI`);
+    assert.doesNotMatch(html, /MADE WITH CARE/, `${templateName} footer should not still read MADE WITH CARE`);
+  }
+  const newsHtml = readFileSync(new URL("../public/news/index.html", import.meta.url), "utf8");
+  assert.match(newsHtml, /DESIGNED WITH AI/);
+  assert.doesNotMatch(newsHtml, /MADE WITH CARE/);
 });

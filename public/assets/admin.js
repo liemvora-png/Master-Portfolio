@@ -324,12 +324,12 @@ function escapeHtml(value) {
 }
 
 function renderPreviewMarkup(page, sectionId) {
-  const navigation = content.navigation.map((item) => (
-    `<a href="${escapeHtml(safePreviewHref(item.href))}"${item.page === sectionId ? ' aria-current="page"' : ""}>${escapeHtml(item.label)}</a>`
-  )).join("");
-  const adminLink = ["home", "projects"].includes(sectionId)
-    ? '<a class="admin-entry-button" href="/admin">Admin <span aria-hidden="true">↗</span></a>'
-    : "";
+  const navigation = content.navigation
+    .filter((item) => item.page !== "home" && item.href !== "/" && item.page !== "browse" && item.href !== "/browse")
+    .map((item) => (
+      `<a href="${escapeHtml(safePreviewHref(item.href))}"${item.page === sectionId ? ' aria-current="page"' : ""}>${escapeHtml(item.label)}</a>`
+    )).join("");
+  const footerLinks = '<span class="footer-links"><a href="/browse">Web access <span aria-hidden="true">↗</span></a><a class="admin-entry-button" href="/admin">Admin <span aria-hidden="true">↗</span></a></span>';
   const eyebrow = page.eyebrow
     ? `<p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> ${escapeHtml(page.eyebrow)}</p>`
     : "";
@@ -369,7 +369,7 @@ function renderPreviewMarkup(page, sectionId) {
     section = '<section><p class="empty-state">Tech news items are edited below in this tab.</p></section>';
   }
 
-  return `<header class="site-header"><a class="wordmark" href="/" aria-label="Liem Vora home"><span class="wordmark-symbol" aria-hidden="true">δ</span><span class="wordmark-name">${escapeHtml(content.brand)}</span></a><nav class="site-nav" id="site-navigation" aria-label="Main navigation" aria-hidden="true" inert>${navigation}</nav><div class="header-actions"><button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="site-navigation" aria-expanded="false"><span class="menu-toggle-lines" aria-hidden="true"><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span></span></button><button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span></button>${adminLink}</div></header><main id="main"><section class="intro${sectionId === "home" ? " home-intro" : ""}" aria-labelledby="page-title">${eyebrow}${heading}${description}</section>${section}</main><footer class="site-footer"><span>${escapeHtml(content.footer.label)}</span><span>${escapeHtml(content.footer.note)} <span class="footer-dot" aria-hidden="true">·</span> ${escapeHtml(content.footer.year)}</span></footer>`;
+  return `<header class="site-header"><a class="wordmark" href="/" aria-label="Liem Vora home"><span class="wordmark-symbol" aria-hidden="true">δ</span><span class="wordmark-name">${escapeHtml(content.brand)}</span></a><nav class="site-nav" id="site-navigation" aria-label="Main navigation" aria-hidden="true" inert>${navigation}</nav><div class="header-actions"><button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="site-navigation" aria-expanded="false"><span class="menu-toggle-lines" aria-hidden="true"><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span></span></button><button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span></button></div></header><main id="main"><section class="intro${sectionId === "home" ? " home-intro" : ""}" aria-labelledby="page-title">${eyebrow}${heading}${description}</section>${section}</main><footer class="site-footer"><span>${escapeHtml(content.footer.label)}</span><span>${escapeHtml(content.footer.note)} <span class="footer-dot" aria-hidden="true">·</span> ${escapeHtml(content.footer.year)}</span>${footerLinks}</footer>`;
 }
 
 function safePreviewHref(value) {

@@ -1,63 +1,16 @@
-const servicesList = document.querySelector("#services-list");
 const bookingForm = document.querySelector("#booking-form");
 const bookingStatus = document.querySelector("#booking-status");
-const dateInput = bookingForm.elements.date;
+const dateSelect = bookingForm.elements.date;
 const timeSelect = bookingForm.elements.time;
+const resumeLine = document.querySelector("#booking-resume");
+const photographyForm = document.querySelector("#photography-form");
+const photographyStatus = document.querySelector("#photography-status");
+const priceLabels = { piano: "Piano", viola: "Viola", photography: "Photography" };
+let availableByDate = new Map();
 
-function makeSelect(label, name) {
-  const wrapper = document.createElement("label");
-  wrapper.className = "content-field";
-  const caption = document.createElement("span");
-  caption.textContent = label;
-  const select = document.createElement("select");
-  select.name = name;
-  wrapper.append(caption, select);
-  return { wrapper, select };
-}
-
-function renderServices(data) {
-  servicesList.replaceChildren();
-  for (const service of data.services) {
-    const article = document.createElement("article");
-    article.className = "service-card";
-    const heading = document.createElement("h2");
-    heading.textContent = service.title;
-    const description = document.createElement("p");
-    description.textContent = service.description;
-    article.append(heading, description);
-    if (service.price) {
-      const price = document.createElement("p");
-      price.className = "service-price";
-      price.textContent = service.price;
-      article.append(price);
-    }
-
-    if (service.id === "photography") {
-      const link = document.createElement("a");
-      link.className = "project-link";
-      link.href = "/gallery";
-      link.textContent = "View photography gallery ↗";
-      article.append(link);
-    } else if (service.id === "piano" || service.id === "viola") {
-      const link = document.createElement("a");
-      link.className = "project-link";
-      link.href = "#booking-form";
-      link.textContent = "Request a lesson ↓";
-      article.append(link);
-    }
-    servicesList.append(article);
-  }
-  if (data.services.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "empty-state";
-    empty.textContent = "Services are being updated.";
-    servicesList.append(empty);
-  }
-}
-
-function setBookingStatus(message, state = "") {
-  bookingStatus.textContent = message;
-  bookingStatus.dataset.state = state;
+function setStatus(target, message, state = "") {
+  target.textContent = message;
+  target.dataset.state = state;
 }
 
 function localDate() {
@@ -66,26 +19,80 @@ function localDate() {
   return new Date(now.getTime() - offset).toISOString().slice(0, 10);
 }
 
-async function loadAvailability() {
-  timeSelect.replaceChildren(new Option("Checking available times…", ""));
-  timeSelect.disabled = true;
-  if (!dateInput.value) {
+function formatDate(value) {
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC"
+  }).format(new Date(`${value}T00:00:00Z`));
+}
+
+function hydratePrices(services) {
+  for (const element of document.querySelectorAll("[data-service-price]")) {
+    const id = element.dataset.servicePrice;
+    const service = services.find((item) => item.id === id);
+    const price = service && typeof service.price === "string" ? service.price.trim() : "";
+    if (price) {
+      const label = priceLabels[id] || id;
+      element.textContent = `${label}: ${price}`;
+      element.hidden = false;
+    } else {
+      element.hidden = true;
+    }
+  }
+}
+
+function showPricesUnavailable() {
+  for (const element of document.querySelectorAll("[data-service-price]")) {
+    element.hidden = true;
+  }
+}
+
+function populateTimes() {
+  const date = dateSelect.value;
+  const slots = availableByDate.get(date) || [];
+  if (!date) {
     timeSelect.replaceChildren(new Option("Choose a date first", ""));
+    timeSelect.disabled = true;
     return;
   }
+  timeSelect.replaceChildren(new Option(
+    slots.length ? "Choose an available time" : "No times available",
+    ""
+  ));
+  for (const slot of slots) timeSelect.add(new Option(slot.time, slot.time));
+  timeSelect.disabled = slots.length === 0;
+}
+
+async function loadOpenDates() {
+  const submit = bookingForm.querySelector('[type="submit"]');
+  dateSelect.disabled = true;
+  timeSelect.disabled = true;
+  resumeLine.hidden = true;
+  dateSelect.replaceChildren(new Option("Checking available dates…", ""));
+  timeSelect.replaceChildren(new Option("Choose a date first", ""));
   try {
-    const response = await fetch(`/api/availability?date=${encodeURIComponent(dateInput.value)}`);
+    const response = await fetch(`/api/availability?from=${encodeURIComponent(localDate())}`);
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Could not load available times.");
-    timeSelect.replaceChildren(new Option(
-      result.slots.length ? "Choose an available time" : "No times available",
-      ""
-    ));
-    for (const slot of result.slots) timeSelect.add(new Option(slot.time, slot.time));
-    timeSelect.disabled = result.slots.length === 0;
+    if (!response.ok) throw new Error(result.error || "Could not load available dates.");
+    const dates = Array.isArray(result.dates) ? result.dates : [];
+    availableByDate = new Map(dates.map((entry) => [entry.date, entry.slots || []]));
+    if (dates.length === 0) {
+      dateSelect.replaceChildren(new Option("No open dates", ""));
+      submit.disabled = true;
+      resumeLine.textContent = "No lesson times are open right now. Lessons resume once new times are posted.";
+      resumeLine.hidden = false;
+      return;
+    }
+    submit.disabled = false;
+    dateSelect.replaceChildren(new Option("Choose a date", ""));
+    for (const entry of dates) dateSelect.add(new Option(formatDate(entry.date), entry.date));
+    dateSelect.disabled = false;
   } catch (error) {
-    timeSelect.replaceChildren(new Option("Availability unavailable", ""));
-    setBookingStatus(error.message, "error");
+    dateSelect.replaceChildren(new Option("Availability unavailable", ""));
+    submit.disabled = true;
+    setStatus(bookingStatus, error.message, "error");
   }
 }
 
@@ -93,7 +100,8 @@ async function submitBooking(event) {
   event.preventDefault();
   const submit = bookingForm.querySelector('[type="submit"]');
   submit.disabled = true;
-  setBookingStatus("Sending your request…");
+  setStatus(bookingStatus, "Sending your request…");
+  let succeeded = false;
   try {
     const fields = new FormData(bookingForm);
     const response = await fetch("/api/bookings", {
@@ -110,32 +118,58 @@ async function submitBooking(event) {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Could not send your request.");
-    setBookingStatus(result.message || "Your request is saved as pending. We’ll contact you to confirm.", "success");
+    setStatus(bookingStatus, result.message || "Your request is saved as pending. We’ll contact you to confirm.", "success");
     bookingForm.reset();
-    timeSelect.replaceChildren(new Option("Choose a date first", ""));
-    timeSelect.disabled = true;
-    dateInput.min = localDate();
+    succeeded = true;
+    await loadOpenDates();
   } catch (error) {
-    setBookingStatus(error.message, "error");
+    setStatus(bookingStatus, error.message, "error");
+  } finally {
+    if (!succeeded) submit.disabled = false;
+  }
+}
+
+async function submitPhotographyEnquiry(event) {
+  event.preventDefault();
+  const submit = photographyForm.querySelector('[type="submit"]');
+  submit.disabled = true;
+  setStatus(photographyStatus, "Sending your enquiry…");
+  try {
+    const fields = new FormData(photographyForm);
+    const response = await fetch("/api/photography-enquiry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        name: fields.get("name"),
+        email: fields.get("email"),
+        session: fields.get("session"),
+        timing: fields.get("timing"),
+        message: fields.get("message")
+      })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Could not send your enquiry.");
+    setStatus(photographyStatus, result.message || "Your enquiry has been sent. We’ll be in touch soon.", "success");
+    photographyForm.reset();
+  } catch (error) {
+    setStatus(photographyStatus, error.message, "error");
   } finally {
     submit.disabled = false;
   }
 }
 
-dateInput.min = localDate();
-dateInput.addEventListener("change", loadAvailability);
+dateSelect.addEventListener("change", populateTimes);
 bookingForm.addEventListener("submit", submitBooking);
+if (photographyForm) photographyForm.addEventListener("submit", submitPhotographyEnquiry);
+
+loadOpenDates();
 
 fetch("/api/services", { headers: { Accept: "application/json" } })
   .then(async (response) => {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Could not load services.");
-    renderServices(result);
+    hydratePrices(Array.isArray(result.services) ? result.services : []);
   })
-  .catch((error) => {
-    servicesList.replaceChildren();
-    const message = document.createElement("p");
-    message.className = "empty-state";
-    message.textContent = error.message;
-    servicesList.append(message);
+  .catch(() => {
+    showPricesUnavailable();
   });

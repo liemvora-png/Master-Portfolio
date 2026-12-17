@@ -141,14 +141,14 @@ The dark theme is the shared sheet flipping the press (`:root[data-theme="dark"]
 
 Implementation note (binding debt, now the whole site's convention rather than a rule): the shared stylesheet's variable names persist — `styles.css` `:root` itself carries `--serif` as Barlow Condensed and `--mono` as Work Sans, keeping the legacy names for chrome compatibility. Do not propagate the misleading names into new selectors' mental model: this site has a condensed grotesque and a text grotesque, no serif, and no mono — DM Mono is gone from every page.
 
-The ladder tokens are exactly four steps — `--t-folio` 0.72rem, `--t-body` 1.02rem, `--t-entry` 1.6rem, `--t-name` clamp(3.2rem, 10vw, 6rem) — declared on `:root` in `public/styles.css`, so every page gets them. Supporting furniture uses single-step variants around them (masthead season line clamp(1rem, 2.4vw, 1.5rem); shared `.section-heading h2` clamp(1.7rem, 3.5vw, 2.35rem) ls 0.08em, which home overrides to clamp(1.5rem, 3.4vw, 2.1rem) ls 0.04em; `.project-name` clamp(1.65rem, 3.2vw, 2.2rem) ls 0.04em; admin group h3s 1.4–1.45rem 700 ls 0.04em; overture copy clamp(1.05rem, 1.9vw, 1.2rem); notice titles 1.1rem Work Sans 500; news times 0.85rem; folios 0.95rem 700). The news digest tunes its furniture to the ladder: h1 clamp(2rem, 5vw, 2.8rem) ls 0.01em, h2 1.35rem ls 0.08em, h3 700 ls 0.02em, and the updated/time lines sit at the 0.85rem folio-time variant with 0.12em tracking, matching the home notice rows.
+The ladder tokens are exactly four steps — `--t-folio` 0.72rem, `--t-body` 1.02rem, `--t-entry` 1.6rem, `--t-name` clamp(3.2rem, 10vw, 6rem) — declared on `:root` in `public/styles.css`, so every page gets them. Supporting furniture uses single-step variants around them (masthead season line clamp(1rem, 2.4vw, 1.5rem); shared `.section-heading h2` clamp(1.7rem, 3.5vw, 2.35rem) ls 0.08em, which home overrides to clamp(1.5rem, 3.4vw, 2.1rem) ls 0.04em; `.project-name` clamp(1.65rem, 3.2vw, 2.2rem) ls 0.04em; admin group h3s 1.4–1.45rem 700 ls 0.04em; notice titles 1.1rem Work Sans 500; news times 0.85rem; folios 0.95rem 700). The news digest tunes its furniture to the ladder: h1 clamp(2rem, 5vw, 2.8rem) ls 0.01em, h2 1.35rem ls 0.08em, h3 700 ls 0.02em, and the updated/time lines sit at the 0.85rem folio-time variant with 0.12em tracking, matching the home notice rows.
 
 ### Hierarchy
 - **Display / name** (700, --t-name, lh 0.95, ls 0.01em, uppercase): every page's h1 via `styles.css`; home's masthead-name tightens lh to 0.92. One per page.
 - **Secondary display / season line** (400, clamp(1rem,2.4vw,1.5rem), ls 0.2em, uppercase, box-office olive): rides beneath the name as one block.
-- **Headline** (700, clamp(1.7rem,3.5vw,2.35rem), ls 0.08em, uppercase): section titles via `.section-heading h2`, site-wide; home overrides its h2s to clamp(1.5rem,3.4vw,2.1rem) ls 0.04em — Overture, The Season's Works, Notices, Box Office.
+- **Headline** (700, clamp(1.7rem,3.5vw,2.35rem), ls 0.08em, uppercase): section titles via `.section-heading h2`, site-wide; home overrides its h2s to clamp(1.5rem,3.4vw,2.1rem) ls 0.04em — The Season's Works, Notices, Box Office.
 - **Title / entry** (700, --t-entry 1.6rem, lh 1.05, ls 0.02em, uppercase): running-order work names; underlined with a hairline that thickens on hover.
-- **Body** (400, --t-body 1.02rem, lh 1.7): notes and copy, capped 46–62ch. Overture reads one step larger (lh 1.75).
+- **Body** (400, --t-body 1.02rem, lh 1.7): notes and copy, capped 46–62ch.
 - **Label / folio** (400, --t-folio 0.72rem, ls 0.16em, uppercase): stamps, the fold control, fallback status line; folio numerals and times use 0.85–0.95rem at ls 0.12em.
 
 ### Named Rules
@@ -160,7 +160,7 @@ The ladder tokens are exactly four steps — `--t-folio` 0.72rem, `--t-body` 1.0
 
 The page is a single programme column: `main` is min(100% − 15%, 1000px), header and footer sit on a 7.5% inline gutter, and sections breathe with clamp(2.6rem, 7vh, 4.2rem) block padding. The masthead is a two-column grid (name stack | right-edge furniture) closed by a 4px ink rule; below the rule, masthead furniture (works anchor, latest notice) spans both columns.
 
-Running-order rows are a three-column grid: 3.4rem folio column, elastic name/gloss column, auto arrow column, aligned on baseline with 1.2rem block padding and a hairline between rows. Notice rows are one column of date/title/source at 1.1rem block padding. Copy blocks cap at 46ch (masthead note), 62ch (overture), 52ch (box-office copy).
+Running-order rows are a three-column grid: 3.4rem folio column, elastic name/gloss column, auto arrow column, aligned on baseline with 1.2rem block padding and a hairline between rows. Notice rows are one column of date/title/source at 1.1rem block padding. Copy blocks cap at 46ch (masthead note), 52ch (box-office copy).
 
 Responsive: at ≤860px the masthead side furniture drops below the name as a row and news dates go full-width; at ≤560px the folio column narrows to 2.4rem and entry arrows disappear (the arrow is decoration at small size; the underline already says "link"). Shared chrome (styles.css) restructures the header at ≤700px and again at ≤420px. Floor width is 320px. The box-office band bleeds from the column to full viewport width with exactly margin-inline: −7.5% / padding-inline: 7.5%.
 
