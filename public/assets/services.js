@@ -13,6 +13,23 @@ function setStatus(target, message, state = "") {
   target.dataset.state = state;
 }
 
+// Server errors land in a live region only; wire them to the controls so
+// assistive tech announces which fields the message applies to.
+function markFormError(form, status) {
+  for (const el of form.elements) {
+    if (!el.name) continue;
+    el.setAttribute("aria-invalid", "true");
+    el.setAttribute("aria-describedby", status.id);
+  }
+}
+
+function clearFormError(form) {
+  for (const el of form.elements) {
+    if (el.getAttribute("aria-invalid") === "true") el.removeAttribute("aria-invalid");
+    el.removeAttribute("aria-describedby");
+  }
+}
+
 function localDate() {
   const now = new Date();
   const offset = now.getTimezoneOffset() * 60_000;
@@ -93,6 +110,7 @@ async function loadOpenDates() {
     dateSelect.replaceChildren(new Option("Availability unavailable", ""));
     submit.disabled = true;
     setStatus(bookingStatus, error.message, "error");
+    markFormError(bookingForm, bookingStatus);
   }
 }
 
@@ -120,10 +138,12 @@ async function submitBooking(event) {
     if (!response.ok) throw new Error(result.error || "Could not send your request.");
     setStatus(bookingStatus, result.message || "Your request is saved as pending. We’ll contact you to confirm.", "success");
     bookingForm.reset();
+    clearFormError(bookingForm);
     succeeded = true;
     await loadOpenDates();
   } catch (error) {
     setStatus(bookingStatus, error.message, "error");
+    markFormError(bookingForm, bookingStatus);
   } finally {
     if (!succeeded) submit.disabled = false;
   }
@@ -151,8 +171,10 @@ async function submitPhotographyEnquiry(event) {
     if (!response.ok) throw new Error(result.error || "Could not send your enquiry.");
     setStatus(photographyStatus, result.message || "Your enquiry has been sent. We’ll be in touch soon.", "success");
     photographyForm.reset();
+    clearFormError(photographyForm);
   } catch (error) {
     setStatus(photographyStatus, error.message, "error");
+    markFormError(photographyForm, photographyStatus);
   } finally {
     submit.disabled = false;
   }
@@ -160,7 +182,11 @@ async function submitPhotographyEnquiry(event) {
 
 dateSelect.addEventListener("change", populateTimes);
 bookingForm.addEventListener("submit", submitBooking);
-if (photographyForm) photographyForm.addEventListener("submit", submitPhotographyEnquiry);
+bookingForm.addEventListener("input", () => clearFormError(bookingForm));
+if (photographyForm) {
+  photographyForm.addEventListener("submit", submitPhotographyEnquiry);
+  photographyForm.addEventListener("input", () => clearFormError(photographyForm));
+}
 
 loadOpenDates();
 

@@ -204,50 +204,15 @@ body[data-page="home"] .works-list {
   margin: 1.4rem 0 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
-  perspective: 900px;
-}
-
-@media (max-width: 680px) {
-  body[data-page="home"] .works-list {
-    grid-template-columns: 1fr;
-  }
 }
 
 body[data-page="home"] .programme-entry {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.5rem;
-  border: 1px solid var(--panel-line);
-  border-top: 3px solid var(--olive);
-  border-radius: var(--card-radius);
-  background: var(--panel-soft-bg);
-  backdrop-filter: var(--panel-blur);
-  box-shadow: var(--panel-shadow);
-  transition:
-    transform 220ms cubic-bezier(0.22, 0.61, 0.36, 1),
-    box-shadow 220ms cubic-bezier(0.22, 0.61, 0.36, 1),
-    border-color 180ms ease-out;
-}
-
-body[data-page="home"] .programme-entry:hover,
-html.home-motion body[data-page="home"] .programme-entry[data-reveal]:hover {
-  z-index: 1;
-  /* perspective() inline so each card pivots about its own centre;
-     --tilt-x/--tilt-y are fed by home.js pointer tracking (mouse only).
-     Second selector outranks the reveal rules; they drive translate, not
-     transform, so the two never clobber each other. */
-  transform:
-    perspective(650px) translate3d(0, -4px, 14px)
-    rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))
-    scale(1.012);
-  box-shadow: 0 18px 38px -12px rgba(0, 0, 0, 0.65);
-  border-color: var(--olive);
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 1.1rem;
+  padding-block: 1.2rem;
+  border-bottom: 1px solid var(--line);
 }
 
 body[data-page="home"] .entry-body {
@@ -259,9 +224,9 @@ body[data-page="home"] .entry-body {
 body[data-page="home"] .entry-folio {
   color: var(--olive);
   font-family: var(--serif);
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
 }
 
 body[data-page="home"] .entry-name {
@@ -273,12 +238,17 @@ body[data-page="home"] .entry-name {
   line-height: 1.05;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  text-decoration: none;
-  transition: color 160ms ease-out;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3rem;
+  transition: color 160ms ease-out, text-decoration-thickness 160ms ease-out;
 }
 
 body[data-page="home"] .entry-name:hover {
   color: var(--olive);
+  text-decoration-color: var(--olive);
+  text-decoration-thickness: 2px;
 }
 
 body[data-page="home"] .entry-gloss {
@@ -325,6 +295,14 @@ body[data-page="home"] .programme-entry:hover .entry-arrow {
   body[data-page="home"] .programme-entry:hover,
   body[data-page="home"] .programme-entry:hover .entry-arrow {
     transform: none;
+  }
+
+  body[data-page="home"] .entry-gloss {
+    transition: none;
+  }
+
+  body[data-page="home"] .entry-gloss span {
+    transition: none;
   }
 }
 
@@ -419,9 +397,9 @@ body[data-page="home"] .boxoffice-copy {
 body[data-page="home"] .boxoffice-cta {
   display: inline-block;
   padding: 0.85rem 1.4rem;
-  border: 2px solid #242820;
-  background: #F2C14E;
-  color: #242820;
+  border: 2px solid var(--paper);
+  background: var(--paper);
+  color: var(--olive);
   font-family: var(--serif);
   font-size: 1rem;
   font-weight: 700;
@@ -431,8 +409,8 @@ body[data-page="home"] .boxoffice-cta {
 }
 
 body[data-page="home"] .boxoffice-cta:hover {
-  background: var(--paper);
-  color: var(--olive);
+  background: transparent;
+  color: var(--paper);
 }
 
 body[data-page="home"] .band-hatch {
@@ -460,7 +438,7 @@ body[data-page="home"] .content-status {
 }
 
 /* --- Programme unfolding: dated rows assemble --- */
-/* Reveal drives `translate` so the hover `transform` (lift + tilt) coexists. */
+/* Reveal drives `translate`, never `transform`. */
 
 html.home-motion body[data-page="home"] [data-reveal] {
   translate: 0 1.15rem;
@@ -532,7 +510,7 @@ html.home-motion body[data-page="home"] [data-reveal].in-view {
 
 @media (max-width: 560px) {
   body[data-page="home"] .programme-entry {
-    grid-template-columns: 2.4rem minmax(0, 1fr);
+    grid-template-columns: 2.4rem minmax(0, 1fr) auto;
   }
 
   body[data-page="home"] .entry-arrow {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
+import { createWorker } from "../src/worker-handler.js";
 
 const templates = [
   "home.html",
@@ -53,7 +54,7 @@ test("the wordmark is the home link and marks the current page on home", () => {
 });
 
 test("public pages lead with the title and ship no kicker line", () => {
-  for (const templateName of ["projects.html", "accomplishments.html", "arrangements.html", "services.html", "gallery.html"]) {
+  for (const templateName of ["projects.html", "accomplishments.html", "arrangements.html", "services.html", "gallery.html", "admin.html"]) {
     const template = readFileSync(new URL(`../src/templates/${templateName}`, import.meta.url), "utf8");
     assert.doesNotMatch(template, /class="eyebrow"/, `${templateName} should not ship an eyebrow kicker`);
     assert.match(template, /class="intro"[^>]*>\s*<h1/, `${templateName} should open its intro with the title`);
@@ -134,21 +135,21 @@ test("home fold starts folded and only ever adds information", () => {
   assert.doesNotMatch(homeScript, /foldBtn\.setAttribute\("aria-label"/, "the fold's accessible name must contain its visible text (WCAG 2.5.3)");
 });
 
-test("works-card hover depth follows the cursor without fighting the reveal", () => {
+test("programme entries are flat running-order rows, not cards", () => {
   const styles = readFileSync(new URL("../public/assets/home.css", import.meta.url), "utf8");
-  const homeScript = readFileSync(new URL("../public/assets/home.js", import.meta.url), "utf8");
 
-  // Hover lifts on the z axis and tilts toward the cursor; the inline
-  // perspective makes the translate3d visible, tilt vars come from pointer tracking.
-  assert.match(styles, /\.programme-entry:hover[^{]*\{[\s\S]*?perspective\(\d+px\)/, "hover must set an inline perspective");
-  assert.match(styles, /\.programme-entry:hover[^{]*\{[\s\S]*?rotateX\(var\(--tilt-x,/, "hover must read the tilt vars");
-  // Reveal drives the translate property: a transform-based reveal outranks the
-  // hover rule and silently kills the lift (observed once already).
+  // DESIGN.md: three-column folio/name/arrow rows, hairline separators,
+  // 1.2rem rhythm, the stamp the only shadow; no tilt, no lift, no card chrome.
+  assert.match(styles, /\.programme-entry\s*\{[^}]*grid-template-columns:\s*3\.4rem minmax\(0, 1fr\) auto;/, "entries are the documented three-column rows");
+  assert.match(styles, /\.programme-entry\s*\{[^}]*border-bottom:\s*1px solid var\(--line\);/, "rows separated by hairlines");
+  assert.match(styles, /\.programme-entry\s*\{[^}]*padding-block:\s*1\.2rem;/, "entry-row rhythm is 1.2rem");
+  assert.doesNotMatch(styles, /--tilt-x|--tilt-y|perspective\(|rotateX\(|scale\(1\.012\)/, "no tilt or card lift survives");
+  assert.doesNotMatch(styles, /\.programme-entry\s*\{[^}]*(?:box-shadow|backdrop-filter|border-top:\s*3px)/, "entry rows carry no elevation, blur, or top border");
+  // Hover vocabulary: name olive, hairline underline thickens to 2px.
+  assert.match(styles, /\.entry-name\s*\{[^}]*text-decoration-thickness:\s*1px;/, "name sits underlined in a hairline");
+  assert.match(styles, /\.entry-name:hover\s*\{[^}]*text-decoration-thickness:\s*2px;/, "hover thickens the underline");
+  // Reveal still drives translate: a transform-based reveal would outrank rules.
   assert.match(styles, /\[data-reveal\]\s*\{[^}]*translate:/, "reveal must drive translate");
-  assert.doesNotMatch(styles, /\[data-reveal\](?![\s\S]{0,400}?translate)[^{]*\{[^}]*transform:/, "no transform-based reveal on entries");
-  // Pointer wiring: mouse only, capped, resets on leave, reduced motion skips it.
-  assert.match(homeScript, /TILT_MAX_DEG = \d+;[\s\S]*pointerType !== "mouse"[\s\S]*--tilt-x/, "tilt wires mouse-only with a cap");
-  assert.match(homeScript, /setProperty\("--tilt-x", "0deg"\)/, "tilt must reset when the cursor leaves");
 });
 
 test("running-order entries name real artifacts and home uses one bounded news call", () => {
@@ -253,3 +254,52 @@ test("wordmark is never underlined, Full programme is accent-filled, and footer 
   assert.match(newsHtml, /DESIGNED WITH AI/);
   assert.doesNotMatch(newsHtml, /MADE WITH CARE/);
 });
+
+test("every worker response carries the reviewed security header baseline", async () => {
+  const worker = createWorker({});
+  const res = await worker.fetch(new Request("http://localhost/api/missing"), {}, {});
+  assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(res.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin");
+  assert.equal(res.headers.get("X-Frame-Options"), "SAMEORIGIN");
+  assert.equal(res.headers.get("Permissions-Policy"), "camera=(), microphone=(), geolocation=(), payment=()");
+  assert.match(res.headers.get("Strict-Transport-Security"), /max-age=31536000/);
+});
+
+test("html pages ship CSP in report-only mode before enforcement", async () => {
+  const worker = createWorker({ home: "<html>home __HOME_ISSUED__</html>" });
+  const res = await worker.fetch(new Request("http://localhost/"), {}, {});
+  const csp = res.headers.get("Content-Security-Policy-Report-Only");
+  assert.ok(csp, "html responses must carry the report-only CSP");
+  assert.match(csp, /default-src 'self'/);
+  assert.match(csp, /frame-ancestors 'self'/);
+  assert.match(csp, /connect-src[^;]*clerk\.liemvora\.cc/);
+  assert.equal(res.headers.get("Content-Security-Policy"), null, "enforcement stays off until the review completes");
+});
+
+test("reduced motion cuts motion but keeps non-motion feedback", () => {
+  const styles = readFileSync(new URL("../public/styles.css", import.meta.url), "utf8");
+  assert.doesNotMatch(styles, /transition-duration:\s*0\.01ms !important/, "no blanket transition kill: it erases color/focus feedback");
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?animation-duration:\s*0\.01ms !important/, "animations are still cut");
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?scroll-behavior:\s*auto !important/);
+});
+
+test("theme toggle returns to the system theme by clearing the override", () => {
+  const script = readFileSync(new URL("../public/assets/site.js", import.meta.url), "utf8");
+  assert.match(script, /localStorage\.removeItem\("theme"\)/, "choosing the OS scheme clears the stored override");
+  assert.doesNotMatch(script, /siteStyle|initStyleSwitcher/, "the removed style switcher must not linger");
+});
+
+test("first gallery image is eager while the rest stay lazy", () => {
+  const script = readFileSync(new URL("../public/assets/gallery.js", import.meta.url), "utf8");
+  assert.match(script, /index === 0[\s\S]{0,160}loading = "eager"/, "the first image must not wait behind the lazy queue");
+  assert.match(script, /image\.loading = "lazy"/, "below-the-fold images stay lazy");
+});
+
+test("booking form errors are wired to the controls", () => {
+  const script = readFileSync(new URL("../public/assets/services.js", import.meta.url), "utf8");
+  assert.match(script, /setAttribute\("aria-invalid", "true"\)/);
+  assert.match(script, /setAttribute\("aria-describedby", status\.id\)/);
+  assert.match(script, /removeAttribute\("aria-invalid"\)/, "editing a field clears the error association");
+});
+
+

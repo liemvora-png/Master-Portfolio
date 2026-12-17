@@ -11,11 +11,6 @@
         if (theme === "dark" || theme === "light") {
           document.documentElement.setAttribute("data-theme", theme);
         }
-        var siteStyle = null;
-        try { siteStyle = localStorage.getItem("siteStyle"); } catch (e) {}
-        if (siteStyle === "liquid-glass" && !(window.matchMedia && window.matchMedia("(prefers-reduced-transparency: reduce)").matches)) {
-          document.documentElement.setAttribute("data-style", "liquid-glass");
-        }
       })();
     </script>
     <meta name="description" content="Projects by Liem Vora.">
@@ -40,7 +35,6 @@
       <div class="header-actions">
         <button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="site-navigation" aria-expanded="false"><span class="menu-toggle-lines" aria-hidden="true"><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span><span class="menu-toggle-line"></span></span></button>
         <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span></button>
-        <div class="style-switcher"><button class="style-toggle" type="button" data-style-toggle aria-label="Site style: Default" aria-haspopup="true" aria-expanded="false"><span class="style-toggle-icon" aria-hidden="true">◈</span></button><div class="style-menu" data-style-menu role="menu" aria-label="Site style" hidden><button class="style-option" type="button" role="menuitemradio" data-style-option="default" aria-checked="true">Default</button><button class="style-option" type="button" role="menuitemradio" data-style-option="liquid-glass" aria-checked="false">Liquid glass</button></div></div>
       </div>
     </header>
 
