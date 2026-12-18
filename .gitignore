@@ -3,3 +3,8 @@
 .wrangler/tmp/
 .wrangler/state/
 .impeccable/hook.cache.json
+
+.impeccable/build/
+.impeccable/reference/
+.impeccable/decision-payload.json
+graphify-out/

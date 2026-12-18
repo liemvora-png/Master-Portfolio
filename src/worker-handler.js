@@ -125,7 +125,10 @@ function pageResponse(template, request) {
   });
 }
 
-function adminPageResponse(template, request) {
+// Denied /web visitors get the gate page (always 200 so the instructions are
+// readable); admitted visitors get the member page. Neither is cacheable.
+// The admin page is served the same no-store way.
+function gatedPageResponse(template, request) {
   return new Response(request.method === "HEAD" ? null : template, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
@@ -145,18 +148,6 @@ function escapeHtml(value) {
   })[ch]);
 }
 
-// Denied /web visitors get the gate page (always 200 so the instructions are
-// readable); admitted visitors get the member page. Neither is cacheable.
-function gatedPageResponse(template, request) {
-  return new Response(request.method === "HEAD" ? null : template, {
-    headers: {
-      "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff"
-    }
-  });
-}
-
 function webGateResponse(templates, env, access, request) {
   const publishableKey = env.CLERK_PUBLISHABLE_KEY || DEFAULT_CLERK_PUBLISHABLE_KEY;
   const message = access.reason === "missing_token"
@@ -171,130 +162,124 @@ function webGateResponse(templates, env, access, request) {
 }
 
 export function createWorker(templates) {
-  async function dispatch(request, env, context) {
-      const { pathname } = new URL(request.url);
-      const isAdminPage = pathname === "/admin" || pathname === "/admin.html";
+  async function dispatch(request, env) {
+    const { pathname } = new URL(request.url);
+    const isAdminPage = pathname === "/admin" || pathname === "/admin.html";
 
-      if (pathname === "/api/content") {
-        return publicContent({ request, env, context });
+    if (pathname === "/api/content") return publicContent({ request, env });
+    if (pathname === "/api/admin/content") return adminContent({ request, env });
+    if (pathname === "/api/services") return servicesApi({ request, env });
+    if (pathname === "/api/gallery") return galleryApi({ request, env });
+    if (pathname === "/api/availability") return availabilityApi({ request, env });
+    if (pathname === "/api/bookings") return bookingApi({ request, env });
+    if (pathname === "/api/photography-enquiry") return photographyEnquiryApi({ request, env });
+    if (pathname === "/api/admin/portfolio") return adminPortfolio({ request, env });
+    if (pathname === "/api/admin/gallery") return adminGallery({ request, env });
+    if (pathname === "/api/news") return newsApi({ request, env });
+    if (pathname === "/api/admin/news") return adminNews({ request, env });
+    if (pathname === "/api/waitlist") {
+      if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
+      return waitlistJoin({ request, env });
+    }
+    if (pathname.startsWith("/api/admin/bookings/")) {
+      return handleAdminBooking(request, env, pathname);
+    }
+
+    if (pathname.startsWith("/api/")) return notFoundResponse();
+
+    if (isAdminPage) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return jsonResponse({ error: "Method not allowed." }, 405);
       }
+      const publishableKey = env.CLERK_PUBLISHABLE_KEY || DEFAULT_CLERK_PUBLISHABLE_KEY;
+      return gatedPageResponse(
+        templates.admin.replace(
+          "__CLERK_PUBLISHABLE_KEY__",
+          JSON.stringify(publishableKey)
+        ).replace("__CLERK_PUBLISHABLE_KEY_ATTR__", publishableKey),
+        request
+      );
+    }
 
-      if (pathname === "/api/admin/content") {
-        return adminContent({ request, env, context });
+    if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+      const authorization = await authorizeAdmin(request, env);
+      if (!authorization.ok) {
+        return jsonResponse(authorizationBody(authorization), authorization.status);
       }
+      return notFoundResponse();
+    }
 
-      if (pathname === "/api/services") return servicesApi({ request, env, context });
-      if (pathname === "/api/gallery") return galleryApi({ request, env, context });
-      if (pathname === "/api/availability") return availabilityApi({ request, env, context });
-      if (pathname === "/api/bookings") return bookingApi({ request, env, context });
-      if (pathname === "/api/photography-enquiry") return photographyEnquiryApi({ request, env, context });
-      if (pathname === "/api/admin/portfolio") return adminPortfolio({ request, env, context });
-      if (pathname === "/api/admin/gallery") return adminGallery({ request, env, context });
-      if (pathname === "/api/news") return newsApi({ request, env, context });
-      if (pathname === "/api/admin/news") return adminNews({ request, env, context });
-      if (pathname === "/api/waitlist") {
-        if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
-        return waitlistJoin({ request, env, context });
+    // The public page's proxy: same safety floor, no waitlist gate.
+    if (pathname === "/browse/proxy") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return jsonResponse({ error: "Method not allowed." }, 405);
       }
-      if (pathname.startsWith("/api/admin/bookings/")) {
-        return handleAdminBooking(request, env, pathname);
+      return serveProxyPage(request, env);
+    }
+
+    // The proxy is inside the same gate as the member page: an unapproved
+    // visitor looking at the frame sees the sign-in gate, not the target.
+    if (pathname === "/web/proxy") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return jsonResponse({ error: "Method not allowed." }, 405);
       }
+      const access = await authorizeWaitlisted(request, env);
+      if (!access.ok) return webGateResponse(templates, env, access, request);
+      return serveProxyPage(request, env);
+    }
 
-      if (pathname.startsWith("/api/")) return notFoundResponse();
-
-      if (isAdminPage) {
-        if (request.method !== "GET" && request.method !== "HEAD") {
-          return jsonResponse({ error: "Method not allowed." }, 405);
-        }
-        const publishableKey = env.CLERK_PUBLISHABLE_KEY || DEFAULT_CLERK_PUBLISHABLE_KEY;
-        return adminPageResponse(
-          templates.admin.replace(
-            "__CLERK_PUBLISHABLE_KEY__",
-            JSON.stringify(publishableKey)
-          ).replace("__CLERK_PUBLISHABLE_KEY_ATTR__", publishableKey),
-          request
-        );
+    if (pathname === "/web" || pathname === "/web.html") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return jsonResponse({ error: "Method not allowed." }, 405);
       }
+      const access = await authorizeWaitlisted(request, env);
+      if (access.ok) return gatedPageResponse(templates.web, request);
+      return webGateResponse(templates, env, access, request);
+    }
 
-      if (pathname === "/admin" || pathname.startsWith("/admin/")) {
-        const authorization = await authorizeAdmin(request, env);
-        if (!authorization.ok) {
-          return jsonResponse(authorizationBody(authorization), authorization.status);
-        }
+    const page = PAGE_ROUTES.get(pathname);
+    if (page) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return jsonResponse({ error: "Method not allowed." }, 405);
+      }
+      let template = templates[page];
+      if (page === "home") {
+        template = template.replace("__HOME_ISSUED__", await issuedStampValue(env));
+      }
+      return pageResponse(template, request);
+    }
+
+    if (pathname.startsWith("/gallery-images/")) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return jsonResponse({ error: "Method not allowed." }, 405);
+      }
+      const filename = pathname.slice("/gallery-images/".length);
+      if (!/^[\w-]{36}(?:\.(?:low|medium)\.(?:webp|jpg)|\.(?:jpg|png|webp|avif|gif))$/.test(filename) || !env.GALLERY) {
         return notFoundResponse();
       }
-
-      // The public page's proxy: same safety floor, no waitlist gate.
-      if (pathname === "/browse/proxy") {
-        if (request.method !== "GET" && request.method !== "HEAD") {
-          return jsonResponse({ error: "Method not allowed." }, 405);
+      const object = await env.GALLERY.get(`gallery/${filename}`);
+      if (!object) return notFoundResponse();
+      return new Response(request.method === "HEAD" ? null : object.body, {
+        headers: {
+          "Content-Type": object.httpMetadata?.contentType || "application/octet-stream",
+          "Cache-Control": "public, max-age=31536000, immutable",
+          "X-Content-Type-Options": "nosniff"
         }
-        return serveProxyPage(request, env);
-      }
-
-      // The proxy is inside the same gate as the member page: an unapproved
-      // visitor looking at the frame sees the sign-in gate, not the target.
-      if (pathname === "/web/proxy") {
-        if (request.method !== "GET" && request.method !== "HEAD") {
-          return jsonResponse({ error: "Method not allowed." }, 405);
-        }
-        const access = await authorizeWaitlisted(request, env);
-        if (!access.ok) return webGateResponse(templates, env, access, request);
-        return serveProxyPage(request, env);
-      }
-
-      if (pathname === "/web" || pathname === "/web.html") {
-        if (request.method !== "GET" && request.method !== "HEAD") {
-          return jsonResponse({ error: "Method not allowed." }, 405);
-        }
-        const access = await authorizeWaitlisted(request, env);
-        if (access.ok) return gatedPageResponse(templates.web, request);
-        return webGateResponse(templates, env, access, request);
-      }
-
-      const page = PAGE_ROUTES.get(pathname);
-      if (page) {
-        if (request.method !== "GET" && request.method !== "HEAD") {
-          return jsonResponse({ error: "Method not allowed." }, 405);
-        }
-        let template = templates[page];
-        if (page === "home") {
-          template = template.replace("__HOME_ISSUED__", await issuedStampValue(env));
-        }
-        return pageResponse(template, request);
-      }
-
-      if (pathname.startsWith("/gallery-images/")) {
-        if (request.method !== "GET" && request.method !== "HEAD") {
-          return jsonResponse({ error: "Method not allowed." }, 405);
-        }
-        const filename = pathname.slice("/gallery-images/".length);
-        if (!/^[\w-]{36}(?:\.(?:low|medium)\.(?:webp|jpg)|\.(?:jpg|png|webp|avif|gif))$/.test(filename) || !env.GALLERY) {
-          return notFoundResponse();
-        }
-        const object = await env.GALLERY.get(`gallery/${filename}`);
-        if (!object) return notFoundResponse();
-        return new Response(request.method === "HEAD" ? null : object.body, {
-          headers: {
-            "Content-Type": object.httpMetadata?.contentType || "application/octet-stream",
-            "Cache-Control": "public, max-age=31536000, immutable",
-            "X-Content-Type-Options": "nosniff"
-          }
-        });
-      }
+      });
+    }
 
     return env.ASSETS.fetch(request);
   }
 
   return {
-    fetch(request, env, context) {
+    fetch(request, env) {
       const { pathname } = new URL(request.url);
       // Proxied pages own their (deliberately stripped) header set; the
       // frame's safety comes from the sandbox attribute, not these headers.
       if (pathname === "/web/proxy" || pathname === "/browse/proxy") {
-        return dispatch(request, env, context);
+        return dispatch(request, env);
       }
-      return dispatch(request, env, context).then(withSecurityHeaders);
+      return dispatch(request, env).then(withSecurityHeaders);
     }
   };
 }

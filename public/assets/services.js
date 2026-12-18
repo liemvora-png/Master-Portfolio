@@ -68,12 +68,12 @@ function showPricesUnavailable() {
 
 function populateTimes() {
   const date = dateSelect.value;
-  const slots = availableByDate.get(date) || [];
   if (!date) {
     timeSelect.replaceChildren(new Option("Choose a date first", ""));
     timeSelect.disabled = true;
     return;
   }
+  const slots = availableByDate.get(date) || [];
   timeSelect.replaceChildren(new Option(
     slots.length ? "Choose an available time" : "No times available",
     ""
@@ -117,7 +117,10 @@ async function loadOpenDates() {
 async function submitBooking(event) {
   event.preventDefault();
   const submit = bookingForm.querySelector('[type="submit"]');
+  const originalText = submit.textContent;
+  submit.textContent = "Sending…";
   submit.disabled = true;
+  submit.setAttribute("aria-busy", "true");
   setStatus(bookingStatus, "Sending your request…");
   let succeeded = false;
   try {
@@ -145,6 +148,8 @@ async function submitBooking(event) {
     setStatus(bookingStatus, error.message, "error");
     markFormError(bookingForm, bookingStatus);
   } finally {
+    submit.textContent = originalText;
+    submit.removeAttribute("aria-busy");
     if (!succeeded) submit.disabled = false;
   }
 }
@@ -152,7 +157,10 @@ async function submitBooking(event) {
 async function submitPhotographyEnquiry(event) {
   event.preventDefault();
   const submit = photographyForm.querySelector('[type="submit"]');
+  const originalText = submit.textContent;
+  submit.textContent = "Sending…";
   submit.disabled = true;
+  submit.setAttribute("aria-busy", "true");
   setStatus(photographyStatus, "Sending your enquiry…");
   try {
     const fields = new FormData(photographyForm);
@@ -176,6 +184,8 @@ async function submitPhotographyEnquiry(event) {
     setStatus(photographyStatus, error.message, "error");
     markFormError(photographyForm, photographyStatus);
   } finally {
+    submit.textContent = originalText;
+    submit.removeAttribute("aria-busy");
     submit.disabled = false;
   }
 }

@@ -30,8 +30,8 @@ function isLink(value, allowPageLinks = false) {
 
 function validItems(pageName, items) {
   if (!Array.isArray(items) || items.length > 100) return false;
-  if (pageName === "home") return items.length === 0;
-  if (pageName === "services" || pageName === "gallery" || pageName === "news") {
+  // These pages carry no item records of their own.
+  if (pageName === "home" || pageName === "services" || pageName === "gallery" || pageName === "news") {
     return items.length === 0;
   }
 
