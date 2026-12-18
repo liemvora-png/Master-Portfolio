@@ -43,14 +43,6 @@ function updatePageHeading(page) {
     setText(title, `${page.title}${page.titleAccent}`);
   }
 
-  const eyebrow = document.querySelector(".eyebrow");
-  if (eyebrow) {
-    eyebrow.hidden = !page.eyebrow;
-    const dot = eyebrow.querySelector(".status-dot");
-    eyebrow.replaceChildren();
-    if (dot) eyebrow.append(dot);
-    eyebrow.append(document.createTextNode(page.eyebrow));
-  }
   if (document.body.dataset.page !== "services") {
     setText(document.querySelector(".intro-copy"), page.description);
   }
@@ -663,6 +655,7 @@ function initMobileMenu() {
       && !event.target.closest(".site-header")
     ) {
       setMenuOpen(false);
+      toggle.focus();
     }
   });
   if (typeof fullHeader.addEventListener === "function") {

@@ -71,6 +71,7 @@
   --ink: #242820;
   --muted: #5f6257;
   --olive: #58604b;
+  --ticket: #a8381c;
   --hover: rgba(88, 96, 75, 0.09);
     --line: rgba(94, 74, 54, 0.22);
   --surface: #fffdf8;
@@ -106,6 +107,7 @@
   --ink: #e6e5e1;
   --muted: #b8b7ad;
   --olive: #a9b891;
+  --ticket: #e0845c;
   --hover: rgba(169, 184, 145, 0.11);
   --line: rgba(255, 255, 255, 0.14);
   --surface: #1d1d1c;
@@ -126,6 +128,7 @@
     --ink: #e6e5e1;
     --muted: #b8b7ad;
     --olive: #a9b891;
+    --ticket: #e0845c;
     --hover: rgba(169, 184, 145, 0.11);
       --line: rgba(255, 255, 255, 0.14);
     --surface: #1d1d1c;
@@ -177,6 +180,13 @@ a:focus-visible {
   outline-offset: 5px;
 }
 
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--olive);
+  outline-offset: 2px;
+}
+
 .skip-link {
   position: fixed;
   z-index: 2;
@@ -221,9 +231,9 @@ a:focus-visible {
 }
 
 .site-header {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
   justify-content: center;
   gap: 0.7rem 1rem;
   min-height: 82px;
@@ -247,10 +257,6 @@ a:focus-visible {
   color: var(--muted);
   font-size: 0.76rem;
   min-width: 0;
-}
-
-.site-header {
-  position: relative;
 }
 
 .site-header > .header-actions {
@@ -296,16 +302,10 @@ a:focus-visible {
 }
 
 .site-nav.nav-open a:hover,
+.site-nav.nav-open a:focus-visible,
 .site-nav.nav-open a[aria-current="page"] {
   background: var(--hover);
   color: var(--olive);
-}
-
-.site-header > .header-actions {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
 }
 
 /* One authoritative burger rule set: fixed box matching the theme-toggle
@@ -354,10 +354,6 @@ a:focus-visible {
   transition: transform 180ms ease, opacity 180ms ease;
 }
 
-.menu-toggle-label {
-  display: none;
-}
-
 /* Line centers sit 7.6px apart (2.4px line + 5.2px gap), so the strokes
    cross exactly at the middle. The button box itself never changes. */
 .menu-toggle.is-active .menu-toggle-line:nth-child(1) {
@@ -373,10 +369,6 @@ a:focus-visible {
 }
 
 @media (min-width: 1100px) {
-  .site-header {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  }
-
   .site-header > .site-nav,
   .site-nav {
     display: flex;
@@ -389,11 +381,6 @@ a:focus-visible {
 
   .menu-toggle {
     display: none;
-  }
-
-  .header-actions {
-    grid-column: 3;
-    grid-row: 1;
   }
 
   .site-nav.nav-open {
@@ -422,8 +409,14 @@ a:focus-visible {
 }
 
 .site-nav a:hover,
+.site-nav a:focus-visible,
 .site-nav a[aria-current="page"] {
   color: var(--olive);
+}
+
+.site-nav a:focus-visible {
+  outline: 2px solid var(--olive);
+  outline-offset: 2px;
 }
 
 .site-nav a[aria-current="page"] {
@@ -440,6 +433,7 @@ a:focus-visible {
 }
 
 .wordmark:hover,
+.wordmark:focus-visible,
 .wordmark[aria-current="page"] {
   color: var(--olive);
 }
@@ -468,7 +462,6 @@ a:focus-visible {
   color: var(--olive);
 }
 
-.header-note,
 .eyebrow,
 .project-count,
 .project-number,
@@ -482,15 +475,6 @@ a:focus-visible {
 /* Fixed Ladder Rule: nothing readable sits below the 0.72rem folio floor. */
 .site-footer {
   font-size: 0.72rem;
-}
-
-.header-note {
-  color: var(--muted);
-}
-
-.header-note span {
-  padding-inline: 0.35rem;
-  color: var(--olive);
 }
 
 main {
@@ -651,7 +635,8 @@ h1 span {
   transition: color 180ms ease;
 }
 
-.project:hover {
+.project:hover,
+.project:focus-visible {
   padding-inline: 0.45rem;
   color: var(--olive);
 }
@@ -805,6 +790,7 @@ h1 span {
 }
 
 .booking-section {
+  max-width: 760px;
   margin-top: 1.5rem;
 }
 
@@ -893,13 +879,6 @@ h1 span {
   text-transform: uppercase;
 }
 
-.tutoring-selectors {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 1rem;
-}
-
-.tutoring-selectors select,
 .booking-form input,
 .booking-form select,
 .booking-form textarea {
@@ -925,10 +904,6 @@ h1 span {
 .booking-form textarea:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-}
-
-.booking-section {
-  max-width: 760px;
 }
 
 .service-booking-note {
@@ -1012,6 +987,11 @@ h1 span {
   background: var(--panel-bg);
   backdrop-filter: var(--panel-blur);
   box-shadow: var(--panel-shadow);
+}
+
+.web-frame:focus-visible {
+  outline: 2px solid var(--olive);
+  outline-offset: 2px;
 }
 
 .web-frame[hidden] {
@@ -1259,6 +1239,7 @@ h1 span {
 }
 
 .admin-workspace-tab:hover,
+.admin-workspace-tab:focus-visible,
 .admin-workspace-tab[aria-selected="true"] {
   color: var(--ink);
 }
@@ -1280,17 +1261,13 @@ h1 span {
   display: none;
 }
 
-.admin-back-link {
-  color: var(--muted);
-  font-size: 0.76rem;
-}
-
 .site-footer a {
   color: var(--muted);
   transition: color 180ms ease;
 }
 
 .site-footer a:hover,
+.site-footer a:focus-visible,
 .site-footer a[aria-current="page"] {
   color: var(--olive);
 }
@@ -1347,37 +1324,6 @@ h1 span {
   color: var(--ink);
 }
 
-.content-group,
-.content-item {
-  min-width: 0;
-  margin: 0;
-  padding: 1rem;
-  border: 1px solid var(--line);
-}
-
-.content-group + .content-group,
-.content-group > .content-group,
-.content-group > .content-array-item {
-  margin-top: 0.75rem;
-}
-
-.content-group legend,
-.content-item legend {
-  padding-inline: 0.35rem;
-  color: var(--olive);
-  font-family: var(--mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.content-array-item {
-  display: grid;
-  gap: 0.7rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
-}
-
 .content-field {
   display: grid;
   grid-template-columns: minmax(9rem, 0.35fr) minmax(0, 1fr);
@@ -1406,14 +1352,6 @@ h1 span {
 
 .content-field textarea {
   resize: vertical;
-}
-
-.editor-add {
-  margin-top: 0.75rem;
-}
-
-.editor-remove {
-  justify-self: start;
 }
 
 .content-editor:focus-visible,
@@ -1475,16 +1413,6 @@ h1 span {
   opacity: 0.6;
 }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  clip-path: inset(50%);
-}
-
 .editor-tabs {
   display: flex;
   gap: 0.4rem;
@@ -1511,6 +1439,7 @@ h1 span {
 }
 
 .editor-tab:hover,
+.editor-tab:focus-visible,
 .editor-tab[aria-selected="true"] {
   color: var(--ink);
 }
@@ -1544,17 +1473,6 @@ h1 span {
   background: transparent;
 }
 
-#content-editor[data-active-section="site"] {
-  display: block;
-}
-
-#content-editor[data-active-section]:not([data-active-section="site"]) {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
-  align-items: start;
-  gap: 1rem;
-}
-
 .editor-page,
 .editor-preview {
   min-width: 0;
@@ -1564,7 +1482,6 @@ h1 span {
   backdrop-filter: var(--panel-blur);
 }
 
-.editor-page-heading,
 .editor-panel-heading {
   margin-bottom: 1rem;
 }
@@ -1831,6 +1748,10 @@ h1 span {
     top: 100%;
     left: 0;
     right: 0;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: stretch;
+    display: none;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -1838,7 +1759,6 @@ h1 span {
     padding: 1rem 0;
     border-bottom: 1px solid var(--line);
     background: var(--surface);
-    display: none;
     font-size: 0.68rem;
     min-width: 0;
   }
@@ -1855,15 +1775,6 @@ h1 span {
     min-height: 44px;
     padding: 0.45rem 0.6rem;
   }
-
-    .site-nav {
-      display: none;
-      grid-column: 1 / -1;
-      grid-row: 2;
-      justify-self: stretch;
-      gap: 0.9rem;
-      font-size: 0.68rem;
-    }
 
     .site-nav.nav-open {
       position: static;
@@ -1916,10 +1827,6 @@ h1 span {
     font-size: 1.05rem;
   }
 
-  .accomplishment-detail {
-    font-size: var(--t-folio);
-  }
-
   .home-news-item {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.45rem 0.85rem;
@@ -1933,11 +1840,6 @@ h1 span {
     padding: 0.65rem;
   }
 
-  .content-group,
-  .content-item {
-    padding: 0.65rem;
-  }
-
   .content-field {
     grid-template-columns: 1fr;
     gap: 0.35rem;
@@ -1945,10 +1847,6 @@ h1 span {
 
   .content-field > span {
     padding-top: 0;
-  }
-
-  #content-editor[data-active-section]:not([data-active-section="site"]) {
-    grid-template-columns: 1fr;
   }
 
   .editor-preview {
@@ -1966,22 +1864,13 @@ h1 span {
 }
 
 @media (max-width: 420px) {
-  .header-note {
-    font-size: 0.58rem;
-  }
-
   .site-header {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
     gap: 0.8rem;
     padding-block: 1rem;
   }
 
   .site-nav {
-    grid-column: 1 / -1;
-    grid-row: 2;
     gap: 0.5rem 1rem;
-    font-size: 0.68rem;
   }
 
   .gallery-grid,
@@ -2003,7 +1892,6 @@ h1 span {
   }
 
   .header-actions {
-    grid-column: 2;
     grid-row: 1;
     align-self: center;
   }

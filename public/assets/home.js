@@ -3,17 +3,17 @@
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!reduce && "IntersectionObserver" in window) {
     document.documentElement.classList.add("home-motion");
-    var io = new IntersectionObserver(function (entries) {
+    var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
         entry.target.classList.add("in-view");
-        io.unobserve(entry.target);
+        observer.unobserve(entry.target);
       });
     }, { rootMargin: "0px 0px -8% 0px", threshold: 0.15 });
 
     document.querySelectorAll("[data-reveal]").forEach(function (el, i) {
       el.style.setProperty("--i", String(i % 5));
-      io.observe(el);
+      observer.observe(el);
     });
 
     var newsList = document.getElementById("home-news-list");
@@ -23,7 +23,7 @@
           if (row.hasAttribute("data-reveal")) return;
           row.setAttribute("data-reveal", "");
           row.style.setProperty("--i", String(idx % 5));
-          io.observe(row);
+          observer.observe(row);
         });
       }).observe(newsList, { childList: true });
     }

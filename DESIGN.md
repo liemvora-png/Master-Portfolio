@@ -9,6 +9,7 @@ colors:
   ink: "#242820"
   muted: "#5f6257"
   olive: "#58604b"
+  ticket: "#a8381c"
   hairline: "rgba(94, 74, 54, 0.22)"
   binding-brown: "#8a5a3c"
 typography:
@@ -103,7 +104,8 @@ The system now ships across the **entire site**, per the owner's instruction to 
 The palette is one set, worn identically on every page: warm cream paper with one deeper step, one near-black ink, one margin grey, brown-tinted hairlines, and a single muted-green accent that came down from the main-branch binding.
 
 ### Primary
-- **Box-Office Olive** (#58604b, night-press mirror #a9b891): the world's only voice of emphasis. It sets the folio numerals (01–04), the season line, the δ marks, the issued stamp's border and folio line, entry hover states, notice source links, the masthead works anchor, the content-status border, the caret, text selection, and the scrollbar thumb — and it fills the one box-office band, where the text is always full paper (verified ≥4.5:1 in both presses).
+- **Box-Office Olive** (#58604b, night-press mirror #a9b891): the world's voice of identity. It sets the folio numerals (01–04), the season line, the δ marks, the issued stamp's border and folio line, entry hover states, notice source links, the masthead works anchor, the content-status border, the caret, text selection, and the scrollbar thumb — and it fills the one box-office band, where the text is always full paper (verified ≥4.5:1 in both presses).
+- **Ticket Vermilion** (#a8381c, night-press mirror #e0845c): the owner-commissioned action accent (owner decision, Dec 2026 — supersedes the old No-Second-Accent Rule). It is reserved for click affordances only: it fills the box-office CTA (with full `--paper` text and the 2px paper border carrying the boundary contrast against olive), turns the CTA's text on hover, and sets the running-order entry arrows at rest. Nothing else wears it — no folios, no rules, no text blocks. Verified 5.73:1 on paper (light press) and 6.51:1 (night press); the CTA's paper border holds ≥3:1 against both olive presses.
 
 ### Neutral
 - **Programme Paper** (#f4f1e9, night press #171717): the page ground; also the text colour on the olive band and on olive fills.
@@ -120,7 +122,7 @@ The dark theme is the shared sheet flipping the press (`:root[data-theme="dark"]
 
 ### Named Rules
 **The Shared-Palette Rule (owner decision).** The whole site wears one colour set and no page introduces another. First the owner asked home to keep the site's colours; then they asked for the entire website to be uniform — same fonts, same colours, across all pages — and the build complies literally: no page-scoped CSS declares a colour token of its own or paints a surface with a literal, and home.css's single literal is the stamp's near-black shadow wash, which reads on both presses. The palette is common ground; the Season Programme's identity is carried entirely by structure, rules, folios, hatch, and the condensed type ladder — now typeset identically on every page. A new surface that wants a colour it doesn't already have gets none: it reaches for `--paper`, `--paper-deep`, `--surface`, `--ink`, `--muted`, `--olive`, `--line` or `--brown`.
-**The No-Second-Accent Rule.** Olive is the only voice of emphasis — no additional accent, no gradient to fake one. At rest it appears only as folio-scale marks; exactly one full-bleed band per page may invert it into a surface. Its rarity is still the point: when the band or an olive mark appears on a new surface, it must mean something (a folio, a live mark, a booking action).
+**The Two-Voice Rule (supersedes the No-Second-Accent Rule, owner decision Dec 2026).** Emphasis has exactly two voices: olive for identity marks and Ticket Vermilion (`--ticket`) for click affordances. Ticket appears nowhere else — no gradients, no fourth colour. Olive at rest appears only as folio-scale marks; exactly one full-bleed band per page may invert it into a surface. Rarity is still the point: a ticket-red element must be a pressable action.
 **The Two Presses Rule.** Light and dark are one system printed twice, and the shared sheet owns both plates: every token has its mirror set beside it, in the same block. World CSS never branches on theme, never writes its own dark block, and never hardcodes one press — consuming the token is what makes the flip free.
 
 ## Typography
@@ -176,7 +178,7 @@ The form language is letterpress-rectangular: corners are square everywhere in t
 
 ### Buttons
 - **Shape:** square (0px) for world controls; micro 2px only on inherited chrome controls.
-- **Invert CTA (Services & booking):** sits on the olive band; 2px paper border, paper text, Barlow 700 1rem ls 0.16em, padding 0.85rem 1.4rem. Hover fills paper, text turns olive.
+- **Ticket CTA (Services & booking):** sits on the olive band; Ticket Vermilion fill, 2px paper border, paper text, Barlow 700 1rem ls 0.16em, padding 0.85rem 1.4rem. Hover fills paper, text turns ticket.
 - **Chrome controls (theme toggle, admin entry):** inherited unchanged from shared chrome — 40px min-height, 1px hairline border, the admin entry set in olive and the toggle glyph in margin grey; hover border goes olive on a Pressed Paper fill; focus is a 2px olive outline, offset 3px.
 - All state transitions are 160ms ease-out on colour properties only.
 
@@ -187,7 +189,7 @@ Shared chrome (styles.css) on the home page: centred flex row, Work Sans 0.76rem
 Fresh-sheet block, 2px olive border plus 1px olive outline at 3px offset (double ticket border), folio label line with a square status dot, the real timestamp in ink at 0.95rem ls 0.08em, rotated −1.6° and carrying the system's only shadow. Rotation is removed under reduced motion. It is an identity element: it always renders live content, never a decorative date.
 
 ### Programme entry (signature)
-The running-order row: olive folio numeral (01–04), uppercase entry name at --t-entry underlined in hairline, a gloss line in Margin Grey, an olive ↗ arrow. Hover turns the name olive and thickens its underline to 2px. Every entry is always open — the gloss line simply sits under the name.
+The running-order row: olive folio numeral (01–04), uppercase entry name at --t-entry underlined in hairline, a gloss line in Margin Grey, a ticket-red ↗ arrow (the click affordance). Hover turns the name olive and thickens its underline to 2px. Every entry is always open — the gloss line simply sits under the name.
 
 ### Notices (dated rows)
 Date line in Barlow 0.85rem ls 0.12em uppercase margin grey, title in Work Sans 500 1.1rem ink, source link in olive. Masthead's latest-notice line mirrors this: olive "Latest notice" folio, short date, headline link — fed by the news API, hidden when there is nothing real to show.
@@ -216,7 +218,7 @@ Type here is now uniform with the rest of the site — fields read sub-1rem Work
 - **Don't** re-split the site's typography: no page-scoped font remap, no external webfont link, no Playfair Display / DM Sans / DM Mono revival — those bindings are gone repo-wide and the world's faces already sit on `:root` for every page. The vestigial Google Fonts link in `admin.js`'s preview iframe is drift to delete, not a precedent.
 - **Don't** set negative letter-spacing on display type: every shipped tracking value is non-negative, from 0.01em at name scale up to 0.16–0.2em on small caps.
 - **Don't** give the home world a private colour or a colour literal on a surface: the shipped stylesheet proves the world needs none, and the owner's decision is binding. The admin/form reds in `styles.css` (`--danger` and friends) stay in admin and forms.
-- **Don't** add a second accent, a gradient, or a glass/blur surface; this world is paper, ink, rules, and one olive.
+- **Don't** add another accent beyond `--olive` and `--ticket`, a gradient, or a glass/blur surface; this world is paper, ink, rules, olive, and ticket red on pressables only.
 - **Don't** invent kickers, eyebrows, boxed glyph icons, or hard offset shadows; the only glyph furniture is text itself (δ, ↗, ↓) set in the system's own faces.
 - **Don't** fabricate dates, issue stamps, or programme data — the stamp's credibility is the whole world's credibility.
 - **Don't** round world surfaces: 0px corners on new components; the 2px chrome micro-radius is inherited legacy, not invitation.
